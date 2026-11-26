@@ -31,7 +31,7 @@ body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); fon
 button, input { font: inherit; color: inherit; }
 button { touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-#app { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+#app { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
 #bar, #top { min-width: 0; }
 
 /* top bar */
@@ -224,8 +224,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .tfgrid .ax.x { color: #e0685a; } .tfgrid .ax.y { color: #7cc274; } .tfgrid .ax.z { color: #6c9ce8; }
 .tfgrid input { width: 100%; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 0 8px; font-family: var(--font-num); font-size: 16px; -webkit-user-select: text; user-select: text; }
 
-#top { grid-row: 1; } #params { grid-row: 2; } #view { grid-row: 3; } #bar { grid-row: 4; }
-#app.clean #bar, #app.clean #layers, #app.clean #quick, #app.clean #frontBtn, #app.clean #projBtn, #app.clean #pivotBtn, #app.clean #maskBtn, #app.clean #favs, #app.clean #maskPop, #app.clean #symRings, #app.clean #pivotPop, #app.clean #orbitPad, #app.clean #params, #app.clean #hint, #app.clean #tfWrap, #app.clean #trimWrap, #app.clean #ltBar, #app.clean #lcBar, #app.clean #outBar { display: none !important; }
+#top { grid-row: 1; } #params { grid-row: 2; } #hist { grid-row: 3; } #view { grid-row: 4; } #bar { grid-row: 5; }
+#app.clean #hist, #app.clean #bar, #app.clean #layers, #app.clean #quick, #app.clean #frontBtn, #app.clean #projBtn, #app.clean #pivotBtn, #app.clean #maskBtn, #app.clean #favs, #app.clean #maskPop, #app.clean #symRings, #app.clean #pivotPop, #app.clean #orbitPad, #app.clean #params, #app.clean #hint, #app.clean #tfWrap, #app.clean #trimWrap, #app.clean #ltBar, #app.clean #lcBar, #app.clean #outBar { display: none !important; }
 #cleanBtn[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .symgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .symgrid .sb { min-height: 56px; font-size: 15px; }
@@ -249,6 +249,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .br.toolbtn.inverted { background: var(--cool); border-color: var(--cool); color: #06202a; }
 .br.toolbtn.dimmed { background: var(--raise); color: var(--fg); border-color: var(--line); font-weight: 400; }
 .br.smoothbtn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.br.smoothbtn .chev { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; stroke-width: 2.4; display: none; }
+.br.smoothbtn[aria-pressed="true"] .chev { display: block; }
 
 .br.toolbtn .ti { position: relative; display: grid; place-items: center; }
 .pdot { position: absolute; right: -5px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--panel-solid); }
@@ -271,7 +273,7 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
 #drawer { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; gap: 8px; padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
 #drawer .dtop { display: flex; align-items: baseline; gap: 10px; }
 #drawer .dwrap { flex: 1; min-height: 0; display: grid; place-items: center; }
-#drawCv { width: min(100%, calc(100vh - 260px)); aspect-ratio: 1; height: auto; max-width: 100%; background: #fff; border-radius: 8px; touch-action: none; box-shadow: 0 0 0 1px var(--line); }
+#drawCv { width: min(100%, calc(100vh - 390px)); aspect-ratio: 1; height: auto; max-width: 100%; background: #fff; border-radius: 8px; touch-action: none; box-shadow: 0 0 0 1px var(--line); }
 #drawer .dtools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #drawer .dtools button { flex: 1; min-width: 80px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--raise); cursor: pointer; font-size: 13px; }
 #drawer .dtools button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
@@ -355,6 +357,20 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   #hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+/* 履歴の点と線：押した点の状態に戻る（左が古い。右の点線の点は「やり直し」で進める先） */
+#hist { display: flex; align-items: center; gap: 8px; min-width: 0; background: var(--panel-solid); border-bottom: 1px solid var(--line); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+#hist .hl { flex: 0 0 auto; font-size: 10px; color: var(--muted); letter-spacing: .08em; }
+#histTrack { flex: 1; min-width: 0; display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#histTrack::-webkit-scrollbar { display: none; }
+#histTrack .hd { flex: 0 0 auto; width: 22px; height: 28px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+#histTrack .hd i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: block; }
+#histTrack .hd.fut i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); opacity: .7; }
+#histTrack .hd.now i { width: 12px; height: 12px; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+#histTrack .hd:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+#histTrack .ln { flex: 0 0 auto; width: 8px; height: 2px; background: var(--muted); opacity: .6; }
+#histTrack .ln.fut { background: none; border-top: 2px dotted var(--muted); height: 0; opacity: .5; }
+#hist .hc { flex: 0 0 auto; font-family: var(--font-num); font-size: 10px; color: var(--muted); }
+@media (orientation: landscape) and (max-height: 500px) { #histTrack .hd { height: 22px; } }
 /* 重い計算の進み具合（計算中も視点は動かせる） */
 #jobBar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(340px, calc(100% - 130px)); z-index: 12; background: var(--panel-solid); border: 1px solid var(--cool); border-radius: 12px; padding: 8px 8px 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 #jobBar .jrow { display: flex; align-items: center; gap: 8px; }
@@ -364,7 +380,7 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
 .jtrack { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; }
 #jobFill { height: 100%; width: 0; background: var(--cool); transition: width .2s; }
 @media (prefers-reduced-motion: reduce) { #jobFill { transition: none; } }
-#app.busy #top, #app.busy #params, #app.busy #bar, #app.busy #layers, #app.busy #quick, #app.busy #favs, #app.busy #maskBtn, #app.busy #outBar, #app.busy #placeBar, #app.busy #ltBar, #app.busy #lcBar, #app.busy #trimWrap, #app.busy #tfWrap { pointer-events: none; opacity: .45; }
+#app.busy #top, #app.busy #params, #app.busy #hist, #app.busy #bar, #app.busy #layers, #app.busy #quick, #app.busy #favs, #app.busy #maskBtn, #app.busy #outBar, #app.busy #placeBar, #app.busy #ltBar, #app.busy #lcBar, #app.busy #trimWrap, #app.busy #tfWrap { pointer-events: none; opacity: .45; }
 #app.busy #toast { top: 86px; }
 /* 囲んで切る：切る前の確認 */
 #lcBar { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); right: 96px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--panel-solid); border: 1px solid var(--danger); border-radius: 14px; padding: 8px; z-index: 7; }
@@ -400,6 +416,36 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   .title { flex-direction: column; align-items: flex-start; gap: 1px; font-size: 12px; letter-spacing: 0; line-height: 1.2; }
   .title small { max-width: 100%; font-family: var(--font-num); color: var(--fg); opacity: .8; }
 }
+/* 左の列：高さが足りないときは右へ折り返す（小さい画面・横持ちでボタンが隠れたり重なったりしないように） */
+#leftCol { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: 10px; bottom: 156px; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 8px 6px; pointer-events: none; z-index: 2; }
+#leftCol > *, #leftCol #favs > * { pointer-events: auto; }
+#leftCol #frontBtn, #leftCol #projBtn, #leftCol #pivotBtn, #leftCol #maskBtn { position: relative; left: auto; top: auto; flex: 0 0 auto; }
+#leftCol #favs { display: contents; }
+#app.busy #favs button { pointer-events: none; opacity: .45; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #leftCol { top: 6px; bottom: 58px; gap: 6px; }
+  #leftCol #frontBtn, #leftCol #projBtn, #leftCol #pivotBtn, #leftCol #maskBtn { height: 44px; }
+  #quick { flex-direction: row; flex-wrap: wrap-reverse; gap: 6px; bottom: 8px; max-width: calc(100% - 110px); }
+  #layers { top: 6px; max-height: calc(100% - 96px); }
+  .br { height: 44px; } #brushes { padding-block: 5px; }
+}
+/* スタンプを描く画面：描く所は、残った高さにぴったり収める（ボタンと重ならない） */
+#drawer .dwrap { container-type: size; }
+#drawCv { width: min(100cqw, 100cqh); }
+#drawer .dsz input { min-width: 0; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #drawer { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; column-gap: 12px; overflow-y: auto; }
+  #drawer .dtop { grid-column: 1 / -1; }
+  #drawer .dwrap { grid-column: 1; grid-row: 2 / span 7; container-type: normal; position: sticky; top: 0; align-self: start; }
+  #drawCv { width: min(52vw, calc(100vh - 64px)); }
+  #drawer .dtools { grid-column: 2; }
+}
+/* 描画が止まったときのお知らせ */
+#glLost { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(320px, calc(100% - 32px)); background: var(--panel-solid); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.6; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#glLost button { height: 44px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+#hint { left: 112px; }
+@media (orientation: landscape) and (max-height: 500px) { #layers footer, #layers header span { display: none !important; } }
+#drawPrInfo { flex: 1 1 90px; min-width: 0; font-family: var(--font-num); font-size: 11px; }
 </style>
 
 <div id="app">
@@ -416,16 +462,19 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
     <div class="hs" id="vsSize"><span class="lab">大きさ</span><div class="track" role="slider" tabindex="0" aria-label="ブラシの大きさ"><div class="fill"></div><div class="knob"></div></div><span class="val"></span></div>
     <div class="hs" id="vsStr"><span class="lab">強さ</span><div class="track" role="slider" tabindex="0" aria-label="ブラシの強さ"><div class="fill"></div><div class="knob"></div></div><span class="val"></span></div>
   </div>
+  <div id="hist" aria-label="履歴"><span class="hl">履歴</span><div id="histTrack"></div><span class="hc" id="histCount"></span></div>
   <main id="view">
-    <div id="hint">1本指：物体の上で彫る・外で回す／2本指：拡大・移動／2本指タップ：元に戻す／3本指タップ：やり直し</div>
+    <div id="hint">1本指：物体の上で彫る・外で回す／2本指：拡大・移動／2本指タップ：元に戻す／3本指タップ：やり直し／上の点を押すとその時点に戻る</div>
+    <div id="leftCol">
     <button id="frontBtn" class="vb haspop" aria-label="正面から見る"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M12 2v3M12 19v3"/></svg><span>正面</span></button>
-    <div id="viewPop" hidden role="menu" aria-label="見る向き">
-      <button data-v="front">正面</button><button data-v="right">横</button><button data-v="back">後ろ</button><button data-v="top">上</button><button data-v="left">左</button><button data-v="bottom">下</button>
-    </div>
     <button id="projBtn" class="vb" aria-label="パースと平行投影を切り替え" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 18 9 6h6l5 12z"/></svg><span>パース</span></button>
     <button id="pivotBtn" class="vb haspop" aria-label="回転の中心を指定" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>中心</span></button>
     <button id="maskBtn" class="vb haspop" aria-label="マスク（長押しでメニュー）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20c2-6 5-9 9-11"/><path d="M13 9l3-5 4 4-5 3z"/></svg><span>マスク</span></button>
     <div id="favs" aria-label="よく使うツール"></div>
+    </div>
+    <div id="viewPop" hidden role="menu" aria-label="見る向き">
+      <button data-v="front">正面</button><button data-v="right">横</button><button data-v="back">後ろ</button><button data-v="top">上</button><button data-v="left">左</button><button data-v="bottom">下</button>
+    </div>
     <div id="pivotPop" hidden role="menu" aria-label="回転の中心"><button data-pv="origin">原点に戻す</button><button data-pv="all">全体の真ん中</button><button data-pv="active">選んでいる形の真ん中</button></div>
     <div id="maskPop" hidden role="menu" aria-label="マスク"><button data-mk="mask">マスク</button><button data-mk="lasso">範囲マスク</button><button data-mk="invert">反転</button><button data-mk="clear">全解除</button></div>
     <button id="orbitPad" aria-label="押してドラッグで回転"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg><span>押して回す</span></button>
@@ -486,6 +535,7 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
     </div>
     <div id="ring" hidden></div><div id="symRings"></div>
     <div id="toast" style="opacity:0"></div>
+    <div id="glLost" hidden role="alert"><span>画面の描画が止まりました。作品は保存してあります。</span><button id="glReload">読み込み直す</button></div>
     <div id="lcBar" hidden>
       <div id="lcInfo"></div>
       <div class="trimrow"><button id="lcFlip">残す側を反対に</button><button id="lcCancel">やめる</button><button id="lcGo" class="go">切る</button></div>
@@ -506,7 +556,10 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   </div>
   <div class="dtools">
     <label class="dsz"><span>線の補正</span><input type="range" id="drawStab" min="0" max="100" step="5" value="30"><output id="drawStabO">30</output></label>
-    <span class="info" style="flex-basis:100%;line-height:1.5">大きいほど線がまっすぐ安定（ペン先より少し遅れて付いてきます）。0で補正なし。</span>
+    <span class="info" style="flex-basis:100%;line-height:1.4;font-size:11px">大きいほど線が安定（少し遅れて付いてきます）。0で補正なし</span>
+  </div>
+  <div class="dtools">
+    <button id="drawPrW" aria-pressed="true">筆圧で太さ</button><button id="drawPrD" aria-pressed="false">筆圧で濃さ</button><span class="info" id="drawPrInfo"></span>
   </div>
   <div class="dtools">
     <button id="drawUndo">1つ戻す</button><button id="drawClear">全部消す</button><button id="drawLoad">画像を下に敷く</button>
@@ -568,6 +621,8 @@ function jobEnd() { job.on = false; state.busy = false; $('app').classList.remov
 $('jobCancel').onclick = () => { job.cancel = true; $('jobMsg').textContent = '止めています…'; };
 // ブラシのふち（効き方の広がり）。t ＝（中心からの距離÷半径）の2乗
 let brushFall = 'soft'; try { const v = localStorage.getItem('nendo-fall'); if (v === 'mid' || v === 'hard') brushFall = v; } catch {}
+// 「滑らか」でならしたとき、沈んだ分を戻して痩せにくくする（オフ＝今まで通り）
+let smoothKeep = false; try { if (localStorage.getItem('nendo-smkeep') === '1') smoothKeep = true; } catch {}
 function fallW(t) { return brushFall === 'hard' ? 1 - t * t * t : brushFall === 'mid' ? (1 - t) * (1 - t) * (1 + 2 * t) : (1 - t) * (1 - t); }
 // ---- 当たり判定（BVH）を裏の作業場（Web Worker）で作る ----
 // 面を足しながら彫ると、彫り終わりごとに当たり判定を全部作り直す必要があり、面が多いと一瞬止まっていた。
@@ -904,6 +959,16 @@ class SculptMesh {
     for (const v of ids) { const l = vt[v]; if (!l) continue; for (let k = 0; k < l.length; k++) { const t = l[k]; if (S[t] !== st) { S[t] = st; out.push(t); } } }
     return out;
   }
+  // 触った頂点と、そのまわりの三角形の頂点（重複なし）。from が0以上なら、その番号から後ろ（新しくできた点）も足す
+  vertsAround(ids, tris, from) {
+    if (!this._vs || this._vs.length < this.capV) { this._vs = new Uint32Array(this.capV); this._vsv = 0; }
+    const S = this._vs; let st = ++this._vsv; if (st >= 0xfffffff0) { S.fill(0); st = this._vsv = 1; }
+    const out = [], ix = this.idx;
+    for (let q = 0; q < ids.length; q++) { const v = ids[q]; if (S[v] !== st) { S[v] = st; out.push(v); } }
+    for (let q = 0; q < tris.length; q++) { const t = tris[q] * 3; for (let k = 0; k < 3; k++) { const v = ix[t + k]; if (S[v] !== st) { S[v] = st; out.push(v); } } }
+    if (from >= 0) for (let v = from; v < this.nV; v++) if (S[v] !== st) { S[v] = st; out.push(v); }
+    return out;
+  }
   neighborAvg(v, out) {
     let x = 0, y = 0, z = 0, c = 0; const ix = this.idx, p = this.pos;
     for (const t of this.vt[v]) for (let k = 0; k < 3; k++) { const u = ix[t * 3 + k]; if (u === v) continue; x += p[u * 3]; y += p[u * 3 + 1]; z += p[u * 3 + 2]; c++; }
@@ -1058,9 +1123,15 @@ function dab(c, R, P, dir) {
   if (b === 'smooth') {
     const out = new Float32Array(ids.length * 3);
     const f = Math.min(1, S * 1.5); const passes = 1 + Math.floor(S * S * 7.99); // 強さを上げると1回で何度もならす（弱い所は今まで通り、いちばん強いと8回＝以前の2倍）
+    let keep = null; if (smoothKeep) { keep = new Float32Array(ids.length * 3); for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3; keep[k * 3] = p[v]; keep[k * 3 + 1] = p[v + 1]; keep[k * 3 + 2] = p[v + 2]; } }
     for (let it = 0; it < passes; it++) {
       for (let k = 0; k < ids.length; k++) { sm.neighborAvg(ids[k], _a); out[k * 3] = _a[0]; out[k * 3 + 1] = _a[1]; out[k * 3 + 2] = _a[2]; }
       for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3, w = ws[k] * f; p[v] += (out[k * 3] - p[v]) * w; p[v + 1] += (out[k * 3 + 1] - p[v + 1]) * w; p[v + 2] += (out[k * 3 + 2] - p[v + 2]) * w; }
+    }
+    if (keep) { // 痩せにくく：ならすと全体が内側へ沈む。その沈んだ分（平均）を、それぞれの面の向きへ戻す（でこぼこは消えたまま、太さは残る）
+      let num = 0, den = 0;
+      for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3, w = ws[k]; num += w * ((p[v] - keep[k * 3]) * n[v] + (p[v + 1] - keep[k * 3 + 1]) * n[v + 1] + (p[v + 2] - keep[k * 3 + 2]) * n[v + 2]); den += w * w; }
+      if (den > 1e-12) { const c = -num / den; for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3, w = ws[k] * c; p[v] += n[v] * w; p[v + 1] += n[v + 1] * w; p[v + 2] += n[v + 2] * w; } }
     }
   } else if (b === 'draw') {
     const amt = R * 0.07 * S * sg;
@@ -1077,7 +1148,26 @@ function dab(c, R, P, dir) {
       if (b === 'clay' && (sg > 0 ? d > 0 : d < 0)) continue;
       const w = ws[k] * f * d; p[v] -= nx * w; p[v + 1] -= ny * w; p[v + 2] -= nz * w;
     }
-  } else if (b === 'pattern') {
+  } else if (b === 'polish') { // 角を立てる：向きのそろった面だけを1枚の平面に寄せる。向きの違う隣の面には触らないので、面と面の境目（角）が丸まらない
+    let rx = 0, ry = 0, rz = 0;
+    for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3, w = ws[k] * ws[k] * ws[k]; rx += n[v] * w; ry += n[v + 1] * w; rz += n[v + 2] * w; }
+    let rl = Math.hypot(rx, ry, rz); if (rl < 1e-9) { rx = nx; ry = ny; rz = nz; } else { rx /= rl; ry /= rl; rz /= rl; }
+    const u = new Float32Array(ids.length); let qx = cx, qy = cy, qz = cz;
+    for (let it = 0; it < 2; it++) {
+      let ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0, us = 0;
+      for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3; let t = (n[v] * rx + n[v + 1] * ry + n[v + 2] * rz - 0.55) / 0.35; t = t < 0 ? 0 : t > 1 ? 1 : t; const w = ws[k] * t * t * (3 - 2 * t); u[k] = w; ax += n[v] * w; ay += n[v + 1] * w; az += n[v + 2] * w; bx += p[v] * w; by += p[v + 1] * w; bz += p[v + 2] * w; us += w; }
+      if (us < 1e-9) break; rl = Math.hypot(ax, ay, az); if (rl > 1e-9) { rx = ax / rl; ry = ay / rl; rz = az / rl; } qx = bx / us; qy = by / us; qz = bz / us;
+    }
+    const f = Math.min(1, S * 0.8);
+    for (let k = 0; k < ids.length; k++) { if (!u[k]) continue; const v = ids[k] * 3; const d = (p[v] - qx) * rx + (p[v + 1] - qy) * ry + (p[v + 2] - qz) * rz; const w = u[k] * f * d; p[v] -= rx * w; p[v + 1] -= ry * w; p[v + 2] -= rz * w; }
+  } else if (b === 'scrape' || b === 'fill') { // 削る：出っ張った所だけを平らな面まで下げる（反転＝埋める：へこんだ所だけを上げる）。「埋める」はその逆を最初から選べるようにしたもの
+    const f = Math.min(1, S * 0.9); const sg = (b === 'fill' ? -1 : 1) * (P.inv ? -1 : 1);
+    for (let k = 0; k < ids.length; k++) {
+      const v = ids[k] * 3; const d = (p[v] - cx) * nx + (p[v + 1] - cy) * ny + (p[v + 2] - cz) * nz;
+      if (sg > 0 ? d <= 0 : d >= 0) continue;
+      const w = ws[k] * f * d; p[v] -= nx * w; p[v + 1] -= ny * w; p[v + 2] -= nz * w;
+    }
+  } else if (b === 'pattern' || b === 'layer') {
     const pt = sculpt.stroke?.pat; if (pt) for (let k = 0; k < ids.length; k++) pt.touch(ids[k], ws[k], nx, ny, nz);
   } else if (b === 'nudge') {
     if (dir) { const f = Math.min(1, S * 1.2); for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3, w = ws[k] * f; p[v] += dir.x * w; p[v + 1] += dir.y * w; p[v + 2] += dir.z * w; } }
@@ -1109,24 +1199,26 @@ function patVal(k, u, v, x, y, z) {
   return 0;
 }
 // 1回のなぞりの間だけ使う模様の情報。触った頂点の「元の位置・向き」を控えて、そこから模様の高さぶん動かす（何度なぞっても深くなりすぎない）
-function makePat(rec, P) {
+// flatR を渡すと「層」：模様なしで、決まった高さ（丸の大きさ×強さ）まで平らに盛る
+function makePat(rec, P, flatR = 0) {
   const sm = rec.sm; rec.mesh.updateMatrixWorld(true); camera.updateMatrixWorld(true);
   const sc = (Math.abs(rec.mesh.scale.x) + Math.abs(rec.mesh.scale.y) + Math.abs(rec.mesh.scale.z)) / 3;
-  const cell = Math.max(0.05, (state.patSize || 3) / sc);
+  const cell = flatR ? Infinity : Math.max(0.05, (state.patSize || 3) / sc);
   const inv = rec.mesh.matrixWorld.clone().invert();
   const r = new V3().setFromMatrixColumn(camera.matrixWorld, 0).transformDirection(inv);
   const up = new V3().setFromMatrixColumn(camera.matrixWorld, 1).transformDirection(inv); up.sub(r.clone().multiplyScalar(up.dot(r))).normalize();
-  const depth = cell * 0.45 * Math.max(0.1, P.str) * (P.inv ? -1 : 1);
+  const depth = (flatR ? flatR * 0.22 * Math.max(0.05, state.str / 100) : cell * 0.45 * Math.max(0.1, P.str)) * (P.inv ? -1 : 1);
   const kind = state.pattern || 'scale'; const map = new Map();
   // 対称の反対側では、元の側へ写し戻した位置で模様を決める（＝反対側は鏡写しの模様になる）
   const invs = []; let side = null; const pv = new V3();
-  const val = (q) => { let x = q.x, y = q.y, z = q.z; if (q.mi) { pv.set(x, y, z).applyMatrix4(q.mi); x = pv.x; y = pv.y; z = pv.z; } return patVal(kind, (x * r.x + y * r.y + z * r.z) / cell, (x * up.x + y * up.y + z * up.z) / cell, x / cell, y / cell, z / cell); };
+  const val = (q) => { if (flatR) return 1; let x = q.x, y = q.y, z = q.z; if (q.mi) { pv.set(x, y, z).applyMatrix4(q.mi); x = pv.x; y = pv.y; z = pv.z; } return patVal(kind, (x * r.x + y * r.y + z * r.z) / cell, (x * up.x + y * up.y + z * up.z) / cell, x / cell, y / cell, z / cell); };
   const place = (v, q) => { const p = sm.pos, s = depth * q.f * q.a, i = v * 3; p[i] = q.x + q.nx * s; p[i + 1] = q.y + q.ny * s; p[i + 2] = q.z + q.nz * s; };
   const baseOf = (v) => { const p = sm.pos, n = sm.nrm, i = v * 3; return { x: p[i], y: p[i + 1], z: p[i + 2], nx: n[i], ny: n[i + 1], nz: n[i + 2], a: 0 }; };
   return {
     cell,
     setSide(k, m) { side = k ? invs[k] || (invs[k] = m.clone().invert()) : null; },
     touch(v, w, nx, ny, nz) {
+      if (flatR) w = Math.min(1, w * 2.2); // 真ん中は平らな台に、ふちだけ坂に
       let q = map.get(v);
       if (!q) { const p = sm.pos, i = v * 3; q = { x: p[i], y: p[i + 1], z: p[i + 2], nx, ny, nz, a: 0, f: 0, mi: side }; q.f = val(q); map.set(v, q); }
       if (w <= q.a) return; q.a = w; place(v, q);
@@ -2127,8 +2219,8 @@ function openStampSheet(tab) {
 }
 
 // ---------- drawing pad for stamp pictures ----------
-const drawer = { cv: null, ctx: null, tool: 'pen', size: 14, undo: [], drawing: null, stab: 30 };
-try { const v = localStorage.getItem('nendo-drawstab'); if (v !== null) drawer.stab = +v; } catch {}
+const drawer = { cv: null, ctx: null, tool: 'pen', size: 14, undo: [], drawing: null, stab: 30, prW: true, prD: false, prSeen: false, sc: 1 };
+try { const v = localStorage.getItem('nendo-drawstab'); if (v !== null) drawer.stab = +v; const w = localStorage.getItem('nendo-drawprw'); if (w !== null) drawer.prW = w === '1'; const d = localStorage.getItem('nendo-drawprd'); if (d !== null) drawer.prD = d === '1'; } catch {}
 function openDrawer() {
   const el = $('drawer'); el.hidden = false;
   const cv = $('drawCv'); drawer.cv = cv; drawer.ctx = drawer.ctx || cv.getContext('2d', { willReadFrequently: true });
@@ -2141,6 +2233,10 @@ function openDrawer() {
     $('drawSize').oninput = (e) => { drawer.size = +e.target.value; $('drawSizeO').textContent = e.target.value; };
     $('drawStab').value = drawer.stab; $('drawStabO').textContent = drawer.stab;
     $('drawStab').oninput = (e) => { drawer.stab = +e.target.value; $('drawStabO').textContent = e.target.value; try { localStorage.setItem('nendo-drawstab', drawer.stab); } catch {} };
+    for (const [id, key, ls, msg] of [['drawPrW', 'prW', 'nendo-drawprw', '筆圧で線の太さが変わります'], ['drawPrD', 'prD', 'nendo-drawprd', '筆圧で線の濃さが変わります（うすい所は浅く彫られます）']]) {
+      const pb = $(id); pb.setAttribute('aria-pressed', drawer[key]);
+      pb.onclick = () => { drawer[key] = !drawer[key]; pb.setAttribute('aria-pressed', drawer[key]); try { localStorage.setItem(ls, drawer[key] ? '1' : '0'); } catch {} toast(drawer[key] ? msg : pb.textContent + '：オフ'); };
+    }
     $('drawUndo').onclick = () => { const d = drawer.undo.pop(); if (d) drawer.ctx.putImageData(d, 0, 0); else toast('これ以上戻せません', 'err'); };
     $('drawClear').onclick = () => { pushDrawUndo(); const g2 = drawer.ctx; g2.fillStyle = '#fff'; g2.fillRect(0, 0, cv.width, cv.height); };
     $('drawLoad').onclick = () => pickImage((im) => { pushDrawUndo(); const g2 = drawer.ctx; g2.fillStyle = '#fff'; g2.fillRect(0, 0, cv.width, cv.height); const k = Math.min(cv.width / im.width, cv.height / im.height); g2.drawImage(im, (cv.width - im.width * k) / 2, (cv.height - im.height * k) / 2, im.width * k, im.height * k); toast('画像を下に敷きました', 'ok'); });
@@ -2176,21 +2272,44 @@ function drawPt(e) { const r = drawer.cv.getBoundingClientRect(); return [((e.cl
 // and the ink path is drawn as smooth curves through the points.
 function drawDown(e) {
   e.preventDefault(); try { drawer.cv.setPointerCapture(e.pointerId); } catch {}
-  pushDrawUndo(); const p = drawPt(e);
-  drawer.drawing = { id: e.pointerId, lazy: p.slice(), prev: p.slice(), last: p.slice(), pr: 1 };
-  stampDot(p, pressureOf(e));
+  pushDrawUndo(); const p = drawPt(e); drawer.sc = drawer.cv.width / drawer.cv.getBoundingClientRect().width;
+  drawer.drawing = { id: e.pointerId, lazy: p.slice(), prev: p.slice(), last: p.slice(), pr: pressureOf(e), started: false };
+  showPressure(e);
+  // 指・マウスはすぐ点を打つ。ペンは触れた瞬間の筆圧がほぼ0なので、最初の点は動き出し（または離したとき）に打つ
+  if (e.pointerType !== 'pen') { drawer.drawing.started = true; inkCurve(p, p, p, 1, 1); }
 }
-function pressureOf(e) { return e.pointerType === 'pen' ? Math.max(0.15, e.pressure || 0.5) : 1; }
-function inkStyle(pr) {
-  const g = drawer.ctx; const sc = drawer.cv.width / drawer.cv.getBoundingClientRect().width;
-  g.strokeStyle = g.fillStyle = drawer.tool === 'pen' ? '#000' : '#fff'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = drawer.size * pr * sc; return g;
+// 筆圧 0〜1。筆圧を出さないペン（いつも同じ値）は、指と同じ扱い
+function pressureOf(e) {
+  if (e.pointerType !== 'pen') return 1;
+  const p = e.pressure || 0; if (p > 0 && p < 1 && p !== 0.5) drawer.prSeen = true;
+  return drawer.prSeen ? Math.max(0.03, p) : 1;
 }
-function stampDot(p, pr) { const g = inkStyle(pr); g.beginPath(); g.arc(p[0], p[1], g.lineWidth / 2, 0, Math.PI * 2); g.fill(); }
+function showPressure(e) {
+  const el = $('drawPrInfo'); if (!el) return;
+  el.textContent = e.pointerType !== 'pen' ? '指・マウス：筆圧なし' : drawer.prSeen ? `筆圧 ${Math.round((e.pressure || 0) * 100)}%` : 'このペンは筆圧なし';
+}
+// 線を「丸の連なり」で描く：筆圧に合わせて太さ・濃さがなめらかに変わる。a→b を c に引っぱった曲線、筆圧は p0→p1
+function inkCurve(a, c, b, p0, p1) {
+  const g = drawer.ctx, pen = drawer.tool === 'pen', dark = pen && drawer.prD;
+  const wOf = (pr) => drawer.size * drawer.sc * (drawer.prW ? 0.1 + 0.9 * pr : 1);
+  const L = Math.hypot(c[0] - a[0], c[1] - a[1]) + Math.hypot(b[0] - c[0], b[1] - c[1]);
+  const n = Math.min(600, Math.max(1, Math.ceil(L / Math.max(0.5, Math.min(wOf(p0), wOf(p1)) * 0.12))));
+  g.globalCompositeOperation = dark ? 'darken' : 'source-over'; // 濃さ：うすい線を重ねても、濃い線はうすくならない
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t, pr = p0 + (p1 - p0) * t;
+    const x = u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], y = u * u * a[1] + 2 * u * t * c[1] + t * t * b[1];
+    if (!pen) g.fillStyle = '#fff'; else { const k = dark ? Math.round(255 * (1 - (0.15 + 0.85 * pr))) : 0; g.fillStyle = `rgb(${k},${k},${k})`; }
+    g.beginPath(); g.arc(x, y, Math.max(0.5, wOf(pr) / 2), 0, Math.PI * 2); g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+}
 function drawMove(e) {
   const d = drawer.drawing; if (!d || e.pointerId !== d.id) return;
-  const sc = drawer.cv.width / drawer.cv.getBoundingClientRect().width;
-  const rope = drawer.stab * 0.6 * sc; // in canvas pixels
-  for (const ev of (e.getCoalescedEvents?.() || [e])) {
+  const rope = drawer.stab * 0.6 * drawer.sc; // in canvas pixels
+  showPressure(e);
+  for (const ev of (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e])) {
+    const raw = pressureOf(ev);
+    if (!d.started) { d.started = true; d.pr = raw; inkCurve(d.last, d.last, d.last, raw, raw); }
     const p = drawPt(ev); let q;
     if (rope > 0) {
       const dx = p[0] - d.lazy[0], dy = p[1] - d.lazy[1], L = Math.hypot(dx, dy);
@@ -2198,17 +2317,18 @@ function drawMove(e) {
       d.lazy[0] += (dx * (L - rope)) / L; d.lazy[1] += (dy * (L - rope)) / L; q = d.lazy.slice();
     } else q = p;
     if (Math.hypot(q[0] - d.last[0], q[1] - d.last[1]) < 1) continue;
-    // quadratic curve from the middle of the previous segment to the middle of this one
-    const g = inkStyle(pressureOf(ev));
+    // 前の区間の真ん中 → この区間の真ん中へ、なめらかな曲線でつなぐ。筆圧は急に変わらないよう少しならす
+    const pr = d.pr + (raw - d.pr) * 0.5;
     const m0 = [(d.prev[0] + d.last[0]) / 2, (d.prev[1] + d.last[1]) / 2], m1 = [(d.last[0] + q[0]) / 2, (d.last[1] + q[1]) / 2];
-    g.beginPath(); g.moveTo(m0[0], m0[1]); g.quadraticCurveTo(d.last[0], d.last[1], m1[0], m1[1]); g.stroke();
-    d.prev = d.last; d.last = q; d.pr = pressureOf(ev);
+    inkCurve(m0, d.last, m1, d.pr, pr);
+    d.prev = d.last; d.last = q; d.pr = pr;
   }
 }
 function drawUp() {
   const d = drawer.drawing; drawer.drawing = null; if (!d) return;
-  const g = inkStyle(d.pr); const m0 = [(d.prev[0] + d.last[0]) / 2, (d.prev[1] + d.last[1]) / 2];
-  g.beginPath(); g.moveTo(m0[0], m0[1]); g.lineTo(d.last[0], d.last[1]); g.stroke(); // close the tail
+  if (!d.started) { inkCurve(d.last, d.last, d.last, d.pr, d.pr); return; } // 動かさずに離した：点を1つ
+  const m0 = [(d.prev[0] + d.last[0]) / 2, (d.prev[1] + d.last[1]) / 2];
+  inkCurve(m0, d.last, d.last, d.pr, d.pr * 0.7); // 線の終わり（少し細く抜く）
 }
 
 // ---------- my stamps (kept on this device) ----------
@@ -2242,6 +2362,21 @@ renderer.setPixelRatio(dprFor(quality));
 renderer.setClearColor(0x15171b); renderer.localClippingEnabled = true;
 view.prepend(renderer.domElement);
 const canvas = renderer.domElement;
+// 描画が失われたとき（スマホでアプリを切り替えて戻ったときなど）。形のデータは別に持っているので消えない。
+// 戻ったら全部送り直して描く。戻らないままなら、保存してから読み込み直すボタンを出す
+const glLost = { on: false, tm: 0 };
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault(); glLost.on = true; try { saveNow(); } catch {}
+  clearTimeout(glLost.tm); glLost.tm = setTimeout(() => { if (glLost.on) $('glLost').hidden = false; }, 2500);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  glLost.on = false; clearTimeout(glLost.tm); $('glLost').hidden = true;
+  for (const r of state.objects) { const sm = r.sm; for (const a of [sm.pa, sm.na, sm.ca, sm.ia]) { a.clearUpdateRanges(); a._full = true; a.needsUpdate = true; } }
+  for (const m of Object.values(MATCAPS)) m.tex.needsUpdate = true;
+  resize(); needRender(1500); toast('描画を戻しました');
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') needRender(800); });
+$('glReload').onclick = async () => { $('glReload').disabled = true; try { await saveScene(); } catch {} location.reload(); };
 const scene = new THREE.Scene();
 const persp = new THREE.PerspectiveCamera(38, 1, 0.5, 5000);
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -6000, 6000);
@@ -2312,6 +2447,12 @@ gizmo.addEventListener('dragging-changed', (e) => {
 });
 gizmo.addEventListener('objectChange', () => paintTfValues());
 
+// 長押しメニューを、押したボタンの右どなりに出す（ボタンの並びが折り返しても付いてくる）
+function placePop(pop, b) {
+  const vr = view.getBoundingClientRect(), r = b.getBoundingClientRect(); const x = Math.round(r.right - vr.left + 6);
+  pop.style.left = x + 'px'; pop.style.maxWidth = `calc(100% - ${x + 8}px)`;
+  pop.style.top = Math.round(Math.max(4, Math.min(r.top - vr.top, view.clientHeight - pop.offsetHeight - 4))) + 'px';
+}
 function freeArea() {
   const w = view.clientWidth; const clean = $('app').classList.contains('clean'); const lw = clean ? 0 : $('layers').offsetWidth + 16; const left = clean ? 0 : 60;
   return { cx: (left + (w - lw)) / 2, fw: Math.max(120, w - lw - left) };
@@ -2323,7 +2464,7 @@ function resize() {
   const shift = freeArea().cx - w / 2;
   for (const c of [persp, ortho]) { c.setViewOffset(w, h, -shift, 0, w, h); c.updateProjectionMatrix(); }
 }
-new ResizeObserver(() => { resize(); needRender(); }).observe(view);
+new ResizeObserver(() => { _cRect = null; resize(); needRender(); }).observe(view);
 
 // ---------- state ----------
 const state = { objects: [], active: null, nextId: 1, sym: [true, false, false], penStr: true, penSize: true, radial: 0, voxRes: 96, stab: 0, cutH: 2, wall: 2, penOnly: false, paintHex: 0xd9534f, inv: false, holdSmooth: false, brush: 'grab', size: 56, str: 40, dyntopo: true, detail: 8, divRound: true, decRatio: 0.5, wire: false, zup: true };
@@ -2439,7 +2580,29 @@ function openHistorySheet() {
     s.append(g);
   });
 }
-function updateUndo() { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; paintMaskBtn?.(); }
+function updateUndo() { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; paintMaskBtn?.(); renderHist(); }
+// 何手か先へまとめて進める（やり直し）
+function redoMany(k) { if (state.busy) return; if (lcut.on) endLcut(); let c = 0; while (c < k && redoStack.length) { const e = redoStack.pop(); e.redo(); undoStack.push(e); c++; } updateUndo(); scheduleSave(); toast(`${c}手ぶん進めました`); }
+// 履歴の点：左端がいちばん古い状態、オレンジが今。今より右（点線）は元に戻した操作で、押すとそこまで進め直す
+function renderHist() {
+  const el = $('histTrack'); if (!el) return;
+  const n = undoStack.length, m = redoStack.length, total = n + m; el.innerHTML = '';
+  for (let i = 0; i <= total; i++) {
+    if (i) { const ln = document.createElement('span'); ln.className = 'ln' + (i > n ? ' fut' : ''); el.append(ln); }
+    const b = document.createElement('button'); b.className = 'hd' + (i === n ? ' now' : i > n ? ' fut' : ''); b.innerHTML = '<i></i>';
+    // この点の状態を作った操作の名前（i 番目の点は、i 手目の操作のあと）
+    const label = i === 0 ? 'いちばん古い状態' : i <= n ? undoStack[i - 1].label : redoStack[total - i].label;
+    b.setAttribute('aria-label', i === n ? `今：${label}` : `${label} のあとに戻る`); b.title = label;
+    b.onclick = () => {
+      if (i === n) { toast(`今の状態です（${label}）`); return; }
+      if (i < n) { undoMany(n - i); toast(`${n - i}手戻りました：「${label}」のあと`); }
+      else { redoMany(i - n); toast(`${i - n}手進めました：「${label}」のあと`); }
+    };
+    el.append(b);
+  }
+  $('histCount').textContent = total ? `${n}/${total}` : '';
+  const now = el.querySelector('.now'); if (now) { const l = now.offsetLeft - el.clientWidth / 2 + 11; el.scrollLeft = Math.max(0, l); }
+}
 $('undo').onclick = doUndo; $('redo').onclick = doRedo;
 
 // ---------- primitives ----------
@@ -2614,18 +2777,24 @@ const ICON = {
   paint: '<path d="M14 4l6 6-8 8H6v-6z"/><path d="M4 21h8"/>',
   outline: '<path d="M7 5c4-2 9-1 11 2s2 7 0 10-7 4-10 2-6-5-5-8 1-5 4-6z" stroke-dasharray="3 2.2"/><path d="M10 11c1-1 3-1 4 0"/>',
   maskops: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 14l6-6 10 10"/>',
+  layer: '<path d="M3 19h18"/><path d="M5 19v-5h14v5"/><path d="M8 14V9h8v5"/>',
+  scrape: '<path d="M3 19h18"/><path d="M4 19c1.5-4 4.5-4 6 0"/><path d="M13 15l7-9M11.5 12.5l4.5 4"/>',
+  fill: '<path d="M3 8h5c1 6 7 6 8 0h5"/><path d="M9.5 11h5"/><path d="M12 21v-5M9.5 18.5L12 16l2.5 2.5"/>',
+  polish: '<path d="M3 18l9-11 9 11"/><path d="M12 7v11"/><path d="M3 21h18"/>',
+  bend: '<path d="M6 21v-8a6 6 0 0 1 6-6h6"/><path d="M15 4l3 3-3 3"/><circle cx="6" cy="21" r="1.2"/>',
+  twist: '<path d="M12 4a8 8 0 0 1 8 8"/><path d="M20 7.5V12h-4.5"/><path d="M12 20a8 8 0 0 1-8-8"/><path d="M4 16.5V12h4.5"/><circle cx="12" cy="12" r="1.6"/>',
 };
-const BRUSHES = [['grab', 'つかむ'], ['snake', '伸ばす'], ['draw', '盛る'], ['clay', '粘土'], ['smooth', '滑らか'], ['inflate', '膨らます'], ['flatten', '平ら'], ['pinch', 'つまむ'], ['crease', '筋'], ['nudge', 'ずらす'], ['pattern', '模様'], ['mask', 'マスク'], ['lasso', '範囲マスク'], ['paint', '塗る'], ['trim', 'トリム'], ['lassocut', '囲んで切る']];
+const BRUSHES = [['grab', 'つかむ'], ['snake', '伸ばす'], ['draw', '盛る'], ['clay', '粘土'], ['layer', '層'], ['smooth', '滑らか'], ['inflate', '膨らます'], ['flatten', '平ら'], ['scrape', '削る'], ['fill', '埋める'], ['polish', '角を立てる'], ['pinch', 'つまむ'], ['crease', '筋'], ['nudge', 'ずらす'], ['twist', 'ねじる'], ['bend', '曲げる'], ['pattern', '模様'], ['mask', 'マスク'], ['lasso', '範囲マスク'], ['paint', '塗る'], ['trim', 'トリム'], ['lassocut', '囲んで切る']];
 // キーボードの数字キー（1〜9）は、ツールが増えても前と同じ並びのまま
 const KEY_TOOLS = ['grab', 'draw', 'clay', 'inflate', 'flatten', 'pinch', 'crease', 'mask', 'lasso'];
 const PATTERNS = [['scale', 'うろこ'], ['cloth', '布目'], ['dots', '点々'], ['stripe', 'しま'], ['rough', 'ざらざら']];
 state.pattern = 'scale'; state.patSize = 3;
 try { const v = localStorage.getItem('nendo-pattern'); if (PATTERNS.some((p) => p[0] === v)) state.pattern = v; const z = +localStorage.getItem('nendo-patsize'); if (z >= 0.5 && z <= 20) state.patSize = z; } catch {}
 try { const v = localStorage.getItem('nendo-divround'); if (v !== null) state.divRound = v === '1'; } catch {}
-const TOOL_DESC = { grab: 'つまんで引っぱり、形を大きく動かす', draw: 'なぞった所を盛り上げる（反転でへこます）', clay: '粘土を貼るように平たく盛る（反転で削る）', inflate: '内側から風船のようにふくらませる', flatten: '表面を平らにならす', pinch: '両側から寄せて角や稜線をシャープに', crease: '細い溝（スジ）を彫る（反転で盛り筋）', nudge: 'なぞった向きへ表面を押し流す（目や口の位置を少し動かすとき）', snake: 'つまんで引き出す。引くほど面が足されて、角やしっぽが伸びる', pattern: 'なぞった所に模様をつける（種類と大きさは下で選ぶ。反転で彫る）', lassocut: '囲んだ所を、見ている向きにまっすぐ切り落とす（反転で囲んだ所だけ残す。面は張りなおし）', mask: '塗った所を守る（ほかのツールで変わらない）', lasso: '囲んだ所をまとめてマスクする', paint: '色を塗る（色は下で選ぶ）', trim: '画面に線を引いて、見ている向きで切る' };
+const TOOL_DESC = { fill: 'へこんだ所だけを埋めて平らにする。出っ張りには触らない（反転で、出っ張りだけを削る）', polish: '面を平らにしつつ、面と面の境目の角は丸めない。硬い物の面出しに（角の真上をなぞると、角を落として面取りになる）', bend: '腕やしっぽの先のほうをつかんで動かすと、丸のふち（付け根側）を支点にして曲がる。丸は、太さより大きく、曲げたい所まで入る大きさに（真ん中にある物を横へ曲げるときは「対称」を切る）', layer: '決まった高さで平らに盛る。指を離すまでは、同じ所を何度なぞってもそれ以上高くならない（高さは「強さ」と丸の大きさで決まる。もう一度なぞると、もう1段重なる。反転で彫る）', scrape: '出っ張った所だけを削って平らにする。へこみは埋めない（反転で、へこみだけを埋める）', twist: 'つまんだ所を、左右になぞってねじる（右へなぞると時計回り。強さで回る速さ）', grab: 'つまんで引っぱり、形を大きく動かす', draw: 'なぞった所を盛り上げる（反転でへこます）', clay: '粘土を貼るように平たく盛る（反転で削る）', inflate: '内側から風船のようにふくらませる', flatten: '表面を平らにならす', pinch: '両側から寄せて角や稜線をシャープに', crease: '細い溝（スジ）を彫る（反転で盛り筋）', nudge: 'なぞった向きへ表面を押し流す（目や口の位置を少し動かすとき）', snake: 'つまんで引き出す。引くほど面が足されて、角やしっぽが伸びる', pattern: 'なぞった所に模様をつける（種類と大きさは下で選ぶ。反転で彫る）', lassocut: '囲んだ所を、見ている向きにまっすぐ切り落とす（反転で囲んだ所だけ残す。面は張りなおし）', mask: '塗った所を守る（ほかのツールで変わらない）', lasso: '囲んだ所をまとめてマスクする', paint: '色を塗る（色は下で選ぶ）', trim: '画面に線を引いて、見ている向きで切る' };
 const TOOL_LIST = () => BRUSHES.filter((b) => b[0] !== 'smooth'); // 「滑らか」は下の専用ボタンだけ
 // 反転したときの名前（反転できないブラシは載せない）
-const INV_NAMES = { pattern: '模様を彫る', lassocut: '囲んで残す', paint: '色を消す', draw: 'へこます', clay: '粘土で削る', inflate: '縮ます', pinch: '広げる', crease: '盛り筋', mask: 'マスク消し', lasso: '範囲で消す' };
+const INV_NAMES = { layer: '層で彫る', scrape: '埋める', fill: '削る', pattern: '模様を彫る', lassocut: '囲んで残す', paint: '色を消す', draw: 'へこます', clay: '粘土で削る', inflate: '縮ます', pinch: '広げる', crease: '盛り筋', mask: 'マスク消し', lasso: '範囲で消す' };
 state.invB = {};
 function brushLabel(k) { const n = BRUSHES.find((b) => b[0] === k)[1]; return state.invB[k] && INV_NAMES[k] ? INV_NAMES[k] : n; }
 function toggleInvert(k) {
@@ -2696,6 +2865,7 @@ function openToolSheet() {
     const fbs = [['soft', 'やわらか'], ['mid', 'ふつう'], ['hard', 'くっきり']].map(([k, n]) => { const b = btn(n, () => { brushFall = k; try { localStorage.setItem('nendo-fall', k); } catch {} fbs.forEach((x, i) => x.setAttribute('aria-pressed', FK[i] === k)); }); b.setAttribute('aria-pressed', brushFall === k); return b; });
     fbs.forEach((b) => fgd.append(b)); s.append(fgd);
     s.append(note('やわらか＝中心だけ強く、ふちはなだらか（今まで通り）。くっきり＝丸の中がほぼ同じ強さになり、ふちに段ができます。塗る・マスクのふちもくっきりします。'));
+    s.append(note('「滑らか」の設定（効き方・全体を滑らかに）は、下の「滑らか」を選んだ状態でもう一度押すと開きます。'));
     const p = document.createElement('p'); p.className = 'info'; p.textContent = '盛る⇔へこます、塗る⇔色を消す などの切り替えは、左下の「ツールを反転」で。ツールごとに覚えています。'; s.append(p);
   });
 }
@@ -2704,6 +2874,24 @@ function smoothAll(n) {
   const nm = { 1: '弱く', 2: '普通', 12: '強く', 40: 'とても強く' }[n]; // 強く：以前の5→12回、とても強く：14→40回
   if (n >= 12) meshOpJob(`全体を滑らかに（${nm}）`, (sm) => taubinG(sm, n, false), null, '全体を滑らかにしています…');
   else meshOp(`全体を滑らかに（${nm}）`, (sm) => taubin(sm, n, false));
+}
+// 「滑らか」を選んでいる状態でもう一度押す → 滑らかの設定（ツールを選ぶと同じ下からの窓）
+function openSmoothSheet() {
+  openSheet('滑らか', (s) => {
+    s.append(h3('効き方'));
+    const sgd = div('grid');
+    const sbs = [[false, '通常'], [true, '痩せにくく']].map(([k, n]) => { const b = btn(n, () => { smoothKeep = k; try { localStorage.setItem('nendo-smkeep', k ? '1' : '0'); } catch {} sbs.forEach((x, i) => x.setAttribute('aria-pressed', [false, true][i] === k)); toast(`滑らか：${n}`); }); b.setAttribute('aria-pressed', smoothKeep === k); return b; });
+    sbs.forEach((b) => sgd.append(b)); s.append(sgd);
+    s.append(note('通常＝強くかけるほど少し縮む（小さな出っ張りもきれいに消える）。痩せにくく＝でこぼこをならしても、腕や指などの細い所が細くなりにくい。'));
+    s.append(h3('全体を滑らかに（選んでいるレイヤー全体）'));
+    const ag = div('radgrid');
+    for (const [n, label] of [[1, '弱く'], [2, '普通'], [12, '強く'], [40, 'とても強く']]) ag.append(btn(label, () => { closeSheet(); smoothAll(n); }));
+    s.append(ag);
+    s.append(note('マスクした所は変わりません。元に戻すで戻せます。強く・とても強くは時間がかかることがあります（途中でやめられます）。'));
+    const g2 = div('grid'); g2.style.marginTop = '10px';
+    g2.append(btn(`「${brushLabel(state.prevBrush || 'grab')}」に戻る`, () => { closeSheet(); selectBrush(state.prevBrush || 'grab'); }), btn('閉じる', closeSheet));
+    s.append(g2);
+  });
 }
 function attachSmoothHold(b) {
   const pop = $('smPop'); let st = null;
@@ -2728,8 +2916,8 @@ function renderBrushes() {
   tb.innerHTML = '<span class="ti"></span><span class="tn"></span><svg class="chev" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/></svg>';
   tb.onclick = () => { if (state.brush === 'smooth') { selectBrush(state.prevBrush || 'grab'); return; } openToolSheet(); }; el.append(tb);
   const sm = document.createElement('button'); sm.id = 'smoothBtn'; sm.className = 'br smoothbtn haspop'; sm.setAttribute('aria-label', '滑らか');
-  sm.innerHTML = `<svg viewBox="0 0 24 24">${ICON.smooth}</svg>滑らか`;
-  sm.onclick = () => { if (sm._suppress) { sm._suppress = false; return; } selectBrush(state.brush === 'smooth' ? state.prevBrush || 'grab' : 'smooth'); }; el.append(sm);
+  sm.innerHTML = `<svg viewBox="0 0 24 24">${ICON.smooth}</svg>滑らか<svg class="chev" viewBox="0 0 24 24"><path d="M7 15l5-5 5 5"/></svg>`;
+  sm.onclick = () => { if (sm._suppress) { sm._suppress = false; return; } if (state.brush === 'smooth') { openSmoothSheet(); return; } selectBrush('smooth'); }; el.append(sm);
   attachSmoothHold(sm);
   el.append(btn(`<svg viewBox="0 0 24 24">${ICON.move}</svg>移動・変形`, () => setTf(true), 'br sep'));
   el.append(btn(`<svg viewBox="0 0 24 24">${ICON.maskops}</svg>マスク操作`, openMaskSheet, 'br sep'));
@@ -2904,12 +3092,15 @@ function brushParams(e) {
   if (e.ctrlKey || e.altKey || e.metaKey) inv = !inv;
   if (state.holdSmooth || e.shiftKey) brush = 'smooth';
   // つかむ: 触れた瞬間の大きさで範囲が決まる（その瞬間の筆圧はほぼ0）ので、筆圧で大きさを変えない
-  const sizePx = state.size * (pen && state.penSize && brush !== 'grab' && brush !== 'snake' ? 0.4 + 0.6 * pr : 1);
+  const sizePx = state.size * (pen && state.penSize && brush !== 'grab' && brush !== 'snake' && brush !== 'twist' && brush !== 'bend' ? 0.4 + 0.6 * pr : 1);
   return { sizePx, str, brush, inv, color: state.paintLin };
 }
 const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+// 画面上の描画域の位置：なぞっている間は変わらないので、触れたとき・大きさが変わったときだけ測り直す
+let _cRect = null; function cRect() { return _cRect || (_cRect = canvas.getBoundingClientRect()); }
+for (const ev of ['pointerdown', 'resize', 'scroll', 'orientationchange']) window.addEventListener(ev, () => { _cRect = null; }, { capture: true, passive: true });
 function setRay(e) {
-  const r = canvas.getBoundingClientRect();
+  const r = cRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera); return raycaster.ray;
 }
@@ -2933,23 +3124,32 @@ function setProjection(toOrtho) {
   controls.object = camera; gizmo.camera = camera; resize(); controls.update(); paintProj(); scheduleSave();
 }
 function paintProj() { const o = !!camera.isOrthographicCamera; $('projBtn').querySelector('span').textContent = o ? '平行' : 'パース'; $('projBtn').setAttribute('aria-pressed', o); }
+// レイヤーの中の座標へ直す行列。位置・向きが変わったときだけ作り直す（1打点ごとに作らない）
+function invWorld(rec) {
+  const m = rec.mesh; m.updateMatrixWorld(true); const W = m.matrixWorld;
+  if (!rec._wi || !rec._wSrc.equals(W)) { rec._wSrc = (rec._wSrc || new THREE.Matrix4()).copy(W); rec._wi = (rec._wi || new THREE.Matrix4()).copy(W).invert(); }
+  return rec._wi;
+}
+const _lray = new THREE.Ray();
+function localRay(rec, e) { return _lray.copy(setRay(e)).applyMatrix4(invWorld(rec)); } // 使い回す：次に呼ぶまでの間だけ有効
 function hitRec(rec, e) {
   if (!rec || !rec.mesh.visible) return null;
   const sm = rec.sm; sm.ensureBVH(true);
-  rec.mesh.updateMatrixWorld(true);
-  const ray = setRay(e).clone().applyMatrix4(rec.mesh.matrixWorld.clone().invert());
-  return sm.bvh.raycastFirst(ray, THREE.FrontSide);
+  return sm.bvh.raycastFirst(localRay(rec, e), THREE.FrontSide);
 }
 function pickAnyRec(e) {
   let best = null, bd = Infinity;
   for (const r of state.objects) { if (!r.mesh.material.visible) continue; const h = hitRec(r, e); if (h) { const d = h.point.clone().applyMatrix4(r.mesh.matrixWorld).distanceTo(camera.position); if (d < bd) { bd = d; best = r; } } }
   return best;
 }
+const _lr = new V3();
 function localRadius(hitLocal, sizePx) {
-  const m = sculpt.rec.mesh; const w = hitLocal.clone().applyMatrix4(m.matrixWorld);
+  const m = sculpt.rec.mesh; _lr.copy(hitLocal).applyMatrix4(m.matrixWorld);
   const sc = (Math.abs(m.scale.x) + Math.abs(m.scale.y) + Math.abs(m.scale.z)) / 3;
-  return ((sizePx / 2) * worldPerPixel(w)) / sc;
+  return ((sizePx / 2) * worldPerPixel(_lr)) / sc;
 }
+// 1回のなぞりの間は、対称の行列を使い回す（レイヤーの位置も対称の設定も、なぞっている間は変わらない）
+function strokeMirrors(st) { if (!st.Ms) { st.Ms = mirrors(); st.m3s = st.Ms.map((m) => new THREE.Matrix3().setFromMatrix4(m)); } return st.Ms; }
 // 対称：空間の原点（0,0,0）を通る面で鏡写し。レイヤーの位置に関係なく、どのレイヤーでも同じ場所が中心になる
 function mirrors(rec = sculpt.rec) {
   let list = [new THREE.Matrix4()];
@@ -2980,17 +3180,15 @@ function afterDabs(touched, R, skipTopo = false) {
   const sm = sculpt.sm; let topo = false; const nVb = sm.nV, nTb = sm.nT; sm.tmark = [];
   const noTopo = skipTopo || (sculpt.stroke && (sculpt.stroke.P.brush === 'paint' || sculpt.stroke.P.brush === 'mask'));
   if (state.dyntopo && touched.length && !noTopo) {
-    const before = sm.nT; const grabs = sculpt.stroke?.grabs; const pat = sculpt.stroke?.pat;
-    const onNew = grabs ? (m, a, b) => { for (const g of grabs) { const wa = g.map.get(a), wb = g.map.get(b); if (wa !== undefined || wb !== undefined) g.map.set(m, ((wa || 0) + (wb || 0)) / 2); } } : pat ? pat.onNew : null;
+    const before = sm.nT; const grabs = sculpt.stroke?.grabs; const pat = sculpt.stroke?.pat; const tw = sculpt.stroke?.twists ? sculpt.stroke : null;
+    const onNew = tw ? (m, a, b) => twistNew(tw, m, a, b) : grabs ? (m, a, b) => { for (const g of grabs) { const wa = g.map.get(a), wb = g.map.get(b); if (wa !== undefined || wb !== undefined) g.map.set(m, ((wa || 0) + (wb || 0)) / 2); } } : pat ? pat.onNew : null;
     let maxLen = Math.max(R * (state.detail / 100), 1e-3); if (pat) maxLen = Math.min(maxLen, Math.max(pat.cell / 5, 1e-3)); // 模様は、模様の1マスに5本くらい辺が入る細かさまで
     sm.refine(sm.trisOf(touched), maxLen, 2000, null, onNew);
-    const col = pat ? 0 : sm.coarsen(sm.trisOf(touched), maxLen * 0.2, 400);
+    const col = pat || tw ? 0 : sm.coarsen(sm.trisOf(touched), maxLen * 0.2, 400);
     topo = sm.nT !== before || col > 0;
   }
-  const verts = new Set(touched);
-  for (const t of sm.trisOf(touched)) for (let k = 0; k < 3; k++) verts.add(sm.idx[t * 3 + k]);
-  if (topo) for (let v = nVb; v < sm.nV; v++) verts.add(v);
-  for (const v of verts) sm.hashTouch(v);
+  const verts = sm.vertsAround(touched, sm.trisOf(touched), topo ? nVb : -1);
+  for (let q = 0; q < verts.length; q++) sm.hashTouch(verts[q]);
   sm.updateNormals(verts);
   // 変わった頂点・三角形だけを送る（全部送り直すと面が多いときに重い）
   let tR = [];
@@ -3007,7 +3205,7 @@ function strokeHit(rec, e, sizePx) {
   const hit = hitRec(rec, e); const st = sculpt.stroke, sm = rec.sm;
   if (!st || !sm.hash || rec !== sculpt.rec) return hit;
   const c = hit ? hit.point : st.lastHit; if (!c) return hit;
-  const ray = setRay(e).clone().applyMatrix4(rec.mesh.matrixWorld.clone().invert());
+  const ray = localRay(rec, e);
   const g = sm.gather(c, localRadius(c, sizePx) * 1.25, false); if (!g.ids.length) return hit;
   const P = sm.pos, ix = sm.idx; let best = Infinity, bt = -1;
   for (const t of sm.trisOf(g.ids)) {
@@ -3020,14 +3218,19 @@ function strokeHit(rec, e, sizePx) {
   st.lastHit = _tq.clone();
   return { point: _tq.clone(), face: { a: ix[bt * 3], b: ix[bt * 3 + 1], c: ix[bt * 3 + 2], normal: new V3() } };
 }
+const _dc = new V3(), _dd = new V3();
 function dabAt(e, P) {
   const hit = strokeHit(sculpt.rec, e, P.sizePx); if (!hit) return;
   const R = localRadius(hit.point, P.sizePx);
   // ずらす：前の点から今の点への動きぶん、表面を押し流す（対称の側は鏡写しの向きに）
   let dir = null; const st0 = sculpt.stroke;
   if (P.brush === 'nudge') { if (!st0) return; const prev = st0.nprev; st0.nprev = hit.point.clone(); if (!prev) return; dir = hit.point.clone().sub(prev); if (dir.length() > R) return; }
-  let touched = []; const Ms = mirrors(); const pt = st0?.pat;
-  for (let k = 0; k < Ms.length; k++) { const m = Ms[k]; if (pt) pt.setSide(k, m); touched = touched.concat(dab(hit.point.clone().applyMatrix4(m), R, P, dir ? dir.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(m)) : null)); }
+  const Ms = st0 ? strokeMirrors(st0) : mirrors(); const pt = st0?.pat; const touched = [];
+  for (let k = 0; k < Ms.length; k++) {
+    const m = Ms[k]; if (pt) pt.setSide(k, m);
+    const ids = dab(_dc.copy(hit.point).applyMatrix4(m), R, P, dir ? _dd.copy(dir).applyMatrix3(st0.m3s[k]) : null);
+    for (let q = 0; q < ids.length; q++) touched.push(ids[q]);
+  }
   if (pt) pt.setSide(0);
   afterDabs(touched, R);
 }
@@ -3055,9 +3258,21 @@ function startStroke(e) {
     sm.hashKeep = null;
   }
   if (P.brush === 'pattern') sculpt.stroke.pat = makePat(rec, P);
+  if (P.brush === 'layer') sculpt.stroke.pat = makePat(rec, P, localRadius(hit.point, P.sizePx));
+  if (P.brush === 'twist') { // ねじる：つまんだ所の面の向きを軸に、まわりを回す。元の位置から毎回計算する（ずれがたまらない）
+    const st = sculpt.stroke, R = localRadius(hit.point, P.sizePx); st.R = R; st.x0 = e.clientX; st.ang = 0; st.angT = 0; st.orig = new Map();
+    st.twists = strokeMirrors(st).map((m) => {
+      const c = hit.point.clone().applyMatrix4(m), g = sm.gather(c, R), N = sm.nrm, P0 = sm.pos; const ax = new V3(), map = new Map();
+      for (let k = 0; k < g.ids.length; k++) { const v = g.ids[k], w = g.ws[k]; ax.x += N[v * 3] * w; ax.y += N[v * 3 + 1] * w; ax.z += N[v * 3 + 2] * w; map.set(v, w); sm.jv(v); if (!st.orig.has(v)) st.orig.set(v, [P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]]); }
+      if (ax.lengthSq() < 1e-12) ax.set(0, 0, 1); ax.normalize();
+      return { c, ax, sg: m.determinant() < 0 ? -1 : 1, map }; // 鏡写しの側は逆回り
+    });
+    return true;
+  }
+  if (P.brush === 'bend') { bendStart(e, hit, P); return true; }
   if (P.brush === 'grab') {
     const R = localRadius(hit.point, P.sizePx);
-    sculpt.stroke.grabs = mirrors().map((m) => { const g = sm.gather(hit.point.clone().applyMatrix4(m), R); const map = new Map(); g.ids.forEach((v, i) => { map.set(v, g.ws[i]); sm.jv(v); }); return { m, map }; });
+    sculpt.stroke.grabs = strokeMirrors(sculpt.stroke).map((m) => { const g = sm.gather(hit.point.clone().applyMatrix4(m), R); const map = new Map(); g.ids.forEach((v, i) => { map.set(v, g.ws[i]); sm.jv(v); }); return { m, map }; });
     sculpt.stroke.R = R; sculpt.stroke.grabWorld = hit.point.clone().applyMatrix4(rec.mesh.matrixWorld); sculpt.stroke.prevLocal = hit.point.clone();
   } else if (P.brush === 'snake') { sculpt.stroke.R = localRadius(hit.point, P.sizePx); sculpt.stroke.snakeAt = hit.point.clone(); }
   else dabAt(e, P);
@@ -3072,11 +3287,13 @@ function strokeMove(e) {
   const st = sculpt.stroke; if (!st) return;
   const evs0 = e.getCoalescedEvents?.() || []; const evs = evs0.length ? evs0 : [e];
   // つかむ：動いた量は最後の位置だけで決まるので、まとめて1回で動かす（ペンの細かい点ごとに計算しない）
-  for (const ev of st.P.brush === 'grab' || st.P.brush === 'snake' ? [evs[evs.length - 1]] : evs) {
+  for (const ev of st.P.brush === 'grab' || st.P.brush === 'snake' || st.P.brush === 'twist' || st.P.brush === 'bend' ? [evs[evs.length - 1]] : evs) {
+    if (st.P.brush === 'bend') { bendMove(ev, st); continue; }
     if (st.P.brush === 'snake') { snakeMove(ev, st); continue; }
+    if (st.P.brush === 'twist') { twistMove(ev, st); continue; }
     if (st.P.brush === 'grab') {
       const w = planePoint(ev, st.grabWorld); if (!w) continue;
-      const loc = w.clone().applyMatrix4(sculpt.rec.mesh.matrixWorld.clone().invert());
+      const loc = w.clone().applyMatrix4(invWorld(sculpt.rec));
       const d = loc.clone().sub(st.prevLocal); st.prevLocal = loc;
       const p = sculpt.sm.pos; const touched = [];
       for (const g of st.grabs) { const dd = d.clone().applyMatrix3(g.m3 || (g.m3 = new THREE.Matrix3().setFromMatrix4(g.m))); const dx = dd.x, dy = dd.y, dz = dd.z; for (const [v, wv] of g.map) { p[v * 3] += dx * wv; p[v * 3 + 1] += dy * wv; p[v * 3 + 2] += dz * wv; touched.push(v); } }
@@ -3108,8 +3325,7 @@ function snakeMove(ev, st) {
   const w = planePoint(ev, st.snakeAt.clone().applyMatrix4(M)); if (!w) return;
   const d = w.applyMatrix4(M.clone().invert()).sub(st.snakeAt); const L = d.length(); if (L < st.R * 0.04) return;
   const n = Math.min(24, Math.ceil(L / (st.R * 0.25))); d.divideScalar(n);
-  const f = 0.6 + 0.4 * Math.min(1, st.P.str * 1.5); const Ms = mirrors();
-  const m3s = st.m3s || (st.m3s = Ms.map((m) => new THREE.Matrix3().setFromMatrix4(m)));
+  const f = 0.6 + 0.4 * Math.min(1, st.P.str * 1.5); const Ms = strokeMirrors(st), m3s = st.m3s;
   for (let s = 0; s < n; s++) {
     const touched = [];
     Ms.forEach((m, mi) => {
@@ -3119,6 +3335,82 @@ function snakeMove(ev, st) {
     st.snakeAt.addScaledVector(d, f); // 先端の点が動いた分だけ、つかむ場所も進める（指に少し遅れて付いてくる）
     if (touched.length) afterDabs(touched, st.R);
   }
+}
+// 曲げる：つかんだ所が指に付いてくるように、支点のまわりで回す。支点は、丸のふちにかかっている部分の真ん中（＝腕やしっぽの付け根側）。
+// 支点に近いほど少なく、つかんだ所から先は全部いっしょに回るので、折れずになめらかに曲がる。元の位置から毎回計算する（ねじると同じ仕組み）
+function bendStart(e, hit, P) {
+  const st = sculpt.stroke, sm = sculpt.sm, rec = sculpt.rec, R = localRadius(hit.point, P.sizePx), p = sm.pos, N = sm.nrm, mk = sm.mask;
+  st.R = R; st.ang = 0; st.angT = 0; st.orig = new Map(); st.grabWorld = hit.point.clone().applyMatrix4(rec.mesh.matrixWorld);
+  const ss = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  st.twists = strokeMirrors(st).map((m, mi) => {
+    const c = hit.point.clone().applyMatrix4(m), g0 = sm.gather(c, R, false); const nn = new V3(), cg = new V3();
+    for (let k = 0; k < g0.ids.length; k++) { const i = g0.ids[k] * 3, w = g0.ws[k]; nn.x += N[i] * w; nn.y += N[i + 1] * w; nn.z += N[i + 2] * w; cg.x += p[i]; cg.y += p[i + 1]; cg.z += p[i + 2]; }
+    if (nn.lengthSq() < 1e-12) nn.set(0, 1, 0); nn.normalize(); if (g0.ids.length) cg.divideScalar(g0.ids.length); else cg.copy(c);
+    // 丸の中心を、表面から「太さの真ん中」まで沈める（腕の表をつかんでも、腕の芯を中心に範囲を取る）
+    const dep = Math.min(0, cg.sub(c).dot(nn)), cc = c.clone().addScaledVector(nn, dep);
+    // 支点：丸のすぐ外にある部分の真ん中＝形が丸から出ていく所（腕やしっぽの付け根側）
+    const g = sm.gather(cc, R * 1.2, false), piv = new V3(), dirs = new V3(); let cnt = 0;
+    for (let k = 0; k < g.ids.length; k++) { const i = g.ids[k] * 3; const dx = p[i] - cc.x, dy = p[i + 1] - cc.y, dz = p[i + 2] - cc.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > R * R) { const il = 1 / Math.sqrt(d2); piv.x += p[i]; piv.y += p[i + 1]; piv.z += p[i + 2]; dirs.x += dx * il; dirs.y += dy * il; dirs.z += dz * il; cnt++; } }
+    if (cnt) piv.divideScalar(cnt);
+    const limb = cnt > 0 && dirs.length() / cnt > 0.7; // 出口が片側にまとまっている＝先のほうをつかんでいる（両側へ抜けている・まわり中へ続いているときは違う）
+    if (!limb) piv.copy(c).addScaledVector(nn, -R * 0.9); // 平らな所や胴の途中：支点を面の奥に置く（つまんだ所が首を振るように傾く）
+    const o0 = limb ? cc : c, a = o0.clone().sub(piv), L = a.length() || 1; a.divideScalar(L); const map = new Map();
+    for (let k = 0; k < g.ids.length; k++) {
+      const v = g.ids[k], i = v * 3; const dx = p[i] - o0.x, dy = p[i + 1] - o0.y, dz = p[i + 2] - o0.z; const d = Math.sqrt(dx * dx + dy * dy + dz * dz) / R; if (d >= 1) continue;
+      const t = ((p[i] - piv.x) * a.x + (p[i + 1] - piv.y) * a.y + (p[i + 2] - piv.z) * a.z) / L;
+      const w = (limb ? ss((t - 0.15) / 0.7) * (1 - ss((d - 0.85) / 0.15)) : ss(t) * (1 - ss((d - 0.5) / 0.5))) * (1 - mk[v]); if (!(w > 0)) continue;
+      map.set(v, w); sm.jv(v); if (!st.orig.has(v)) st.orig.set(v, [p[i], p[i + 1], p[i + 2]]);
+    }
+    const ar = c.clone().sub(piv); if (ar.lengthSq() < 1e-12) ar.copy(a); ar.normalize();
+    return { c: piv, ax: new V3(0, 0, 1), sg: 1, A: 0, map, a: ar, m3: st.m3s[mi] };
+  });
+  st.bendA = st.twists[0].a.clone(); st.bendP = st.twists[0].c.clone(); st.bendL = hit.point.distanceTo(st.bendP);
+}
+const _bq = new V3(), _bx = new V3();
+function bendMove(ev, st) {
+  const w = planePoint(ev, st.grabWorld); if (!w) return;
+  const b = w.applyMatrix4(invWorld(sculpt.rec)).sub(st.bendP); if (b.lengthSq() < 1e-12) return; b.normalize();
+  const sm = sculpt.sm, p = sm.pos; const touched = [];
+  for (const [v, o] of st.orig) { const i = v * 3; p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; touched.push(v); }
+  let ang = 0;
+  for (const t of st.twists) {
+    _bq.copy(b).applyMatrix3(t.m3).normalize(); _bx.crossVectors(t.a, _bq); const sl = _bx.length(); const A = Math.atan2(sl, t.a.dot(_bq)); ang = A;
+    if (sl < 1e-9 || A < 1e-6) continue; const ax = _bx.divideScalar(sl), c = t.c;
+    for (const [v, wv] of t.map) {
+      const o = st.orig.get(v); if (!o) continue; const an = A * wv, cs = Math.cos(an), sn = Math.sin(an);
+      const rx = o[0] - c.x, ry = o[1] - c.y, rz = o[2] - c.z, d = (ax.x * rx + ax.y * ry + ax.z * rz) * (1 - cs), i = v * 3;
+      p[i] += rx * cs + (ax.y * rz - ax.z * ry) * sn + ax.x * d - rx;
+      p[i + 1] += ry * cs + (ax.z * rx - ax.x * rz) * sn + ax.y * d - ry;
+      p[i + 2] += rz * cs + (ax.x * ry - ax.y * rx) * sn + ax.z * d - rz;
+    }
+  }
+  st.ang = ang; const due = Math.abs(ang - st.angT) * st.bendL >= Math.max(st.R * (state.detail / 100), 1e-3) * 0.6; if (due) st.angT = ang;
+  afterDabs(touched, st.R, !due);
+}
+// ねじる：左右になぞった量だけ回す（右へ＝時計回り）。強さで回る速さが変わる
+function twistMove(ev, st) {
+  const sm = sculpt.sm, p = sm.pos; const ang = -(ev.clientX - st.x0) * (0.004 + 0.014 * (state.str / 100)); st.ang = ang; const touched = [];
+  for (const [v, o] of st.orig) { const i = v * 3; p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; touched.push(v); }
+  for (const t of st.twists) {
+    const c = t.c, ax = t.ax, A = ang * t.sg;
+    for (const [v, w] of t.map) {
+      const o = st.orig.get(v); if (!o) continue; const a = A * w, cs = Math.cos(a), sn = Math.sin(a);
+      const rx = o[0] - c.x, ry = o[1] - c.y, rz = o[2] - c.z, d = (ax.x * rx + ax.y * ry + ax.z * rz) * (1 - cs), i = v * 3;
+      p[i] += rx * cs + (ax.y * rz - ax.z * ry) * sn + ax.x * d - rx;
+      p[i + 1] += ry * cs + (ax.z * rx - ax.x * rz) * sn + ax.y * d - ry;
+      p[i + 2] += rz * cs + (ax.x * ry - ax.y * rx) * sn + ax.z * d - rz;
+    }
+  }
+  // 面の足し引きは、辺が伸びるほど回したときだけ
+  const due = Math.abs(ang - st.angT) * st.R >= Math.max(st.R * (state.detail / 100), 1e-3) * 0.6; if (due) st.angT = ang;
+  afterDabs(touched, st.R, !due);
+}
+// ねじっている途中で面を足したときにできた点：両どなりの点から「元の位置」と効き具合を引きつぐ
+function twistNew(st, m, a, b) {
+  const O = st.orig, oa = O.get(a), ob = O.get(b); if (!oa && !ob) return;
+  const P = sculpt.sm.pos; const A = oa || [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]], B = ob || [P[b * 3], P[b * 3 + 1], P[b * 3 + 2]];
+  O.set(m, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2]);
+  for (const t of st.twists) { const wa = t.map.get(a), wb = t.map.get(b); if (wa !== undefined || wb !== undefined) t.map.set(m, ((wa || 0) + (wb || 0)) / 2); }
 }
 // 履歴に出す名前：使ったツール（反転していれば反転の名前）
 function strokeLabel(P) { const k = P.brush; if (k === 'paint') return P.inv ? '色を消す' : '色を塗る'; if (P.inv && INV_NAMES[k]) return INV_NAMES[k]; return BRUSHES.find((b) => b[0] === k)?.[1] || 'スカルプト'; }
@@ -3132,6 +3424,7 @@ function endStroke(cancel = false) {
   }
   const st = sculpt.stroke; if (!st) return;
   if (!cancel && st.P.brush === 'grab' && st.acc > 0 && state.dyntopo) { const touched = []; for (const g of st.grabs) for (const v of g.map.keys()) touched.push(v); afterDabs(touched, st.R); } // 最後の少しの動きぶんも面を整える
+  if (!cancel && st.twists && st.ang !== st.angT && state.dyntopo) afterDabs([...st.orig.keys()], st.R);
   sculpt.stroke = null;
   const rec = sculpt.rec, sm = rec.sm; sm.bvhDirty = true; const H0 = sm.hash; sm.hash = null;
   const d = sm.endJournal();
@@ -3158,12 +3451,12 @@ function ringAtNow(e, show = true) {
   ring.style.left = e.clientX - r.left + 'px'; ring.style.top = e.clientY - r.top + 'px';
   ring.style.width = ring.style.height = P.sizePx + 'px';
   ring.className = P.brush === 'smooth' ? 'smooth' : P.inv ? 'inv' : '';
-  cursor3d.n = 0;
+  cursor3d.n = 0; let hit0;
   if (!ring.hidden) {
-    const rec = state.active; const hit = rec && rec.mesh.visible ? (sculpt.stroke && rec === sculpt.rec ? strokeHit(rec, e, P.sizePx) : hitRec(rec, e)) : null;
+    const rec = state.active; const hit = hit0 = rec && rec.mesh.visible ? (sculpt.stroke && rec === sculpt.rec ? strokeHit(rec, e, P.sizePx) : hitRec(rec, e)) : null;
     if (hit) { ring.classList.add('r3d'); cursor3d.style = P.brush === 'smooth' ? 'smooth' : P.inv ? 'inv' : ''; putCursor(0, rec, hit.point, P, false, hit.face); cursor3d.n = 1; }
   }
-  drawSymRings(e, P, !ring.hidden);
+  drawSymRings(e, P, !ring.hidden, hit0);
 }
 // ---- 面に沿ったブラシの丸（3D） ----
 const cursor3d = { rings: [], n: 0, style: '' };
@@ -3195,11 +3488,11 @@ function putCursor(i, rec, pLocal, P, back, face) {
 }
 function syncCursor3d() { const on = !$('ring').hidden; cursor3d.rings.forEach((g, i) => { g.visible = on && i < cursor3d.n; }); }
 // 対称で同時に効く場所にも丸を出す（裏側は点線）
-function drawSymRings(e, P, show) {
+function drawSymRings(e, P, show, hit0) {
   const box = $('symRings'); const rec = state.active; const Ms = show && rec ? mirrors(rec) : [];
   let n = 0;
   if (Ms.length > 1) {
-    const hit = hitRec(rec, e);
+    const hit = hit0 !== undefined ? hit0 : hitRec(rec, e);
     if (hit) {
       const W = rec.mesh.matrixWorld, rc = canvas.getBoundingClientRect(); const hw = hit.point.clone().applyMatrix4(W); const d0 = hw.distanceTo(camera.position);
       const sm = rec.sm; sm.ensureBVH(true);
@@ -3506,7 +3799,7 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   g.append(btn(`履歴から戻る<small>これまでの操作 ${undoStack.length} 手から、戻りたい所を選べます</small>`, () => { closeSheet(); openHistorySheet(); }, 'sb wide'));
   s.append(g);
   const zc = document.createElement('label'); zc.className = 'check'; zc.innerHTML = `<input type="checkbox" ${state.zup ? 'checked' : ''}> Z軸を上にする（3Dプリンター向け）`;
-  zc.querySelector('input').onchange = (e) => (state.zup = e.target.checked); s.append(zc);
+  zc.querySelector('input').onchange = (e) => { state.zup = e.target.checked; try { localStorage.setItem('nendo-zup', state.zup ? '1' : '0'); } catch {} }; s.append(zc);
   s.append(h3('Apple Pencil・ペン'));
   for (const [k, n] of [['penStr', '筆圧で強さを変える'], ['penSize', '筆圧で大きさを変える']]) {
     const c = document.createElement('label'); c.className = 'check'; c.innerHTML = `<input type="checkbox" ${state[k] ? 'checked' : ''}> ${n}`;
@@ -3522,7 +3815,7 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   const gm = div('grid');
   const mbs = Object.entries(MATCAPS).map(([k, m]) => { const b = btn(m.name, () => { setMatcap(k); mbs.forEach((x) => x.setAttribute('aria-pressed', x === b)); }); b.setAttribute('aria-pressed', k === matcapKey); return b; });
   mbs.forEach((b) => gm.append(b));
-  const fl = btn('床を表示', () => { floor.visible = !floor.visible; fl.setAttribute('aria-pressed', floor.visible); }); fl.setAttribute('aria-pressed', floor.visible); gm.append(fl);
+  const fl = btn('床を表示', () => { floor.visible = !floor.visible; fl.setAttribute('aria-pressed', floor.visible); try { localStorage.setItem('nendo-floorvis', floor.visible ? '1' : '0'); } catch {} }); fl.setAttribute('aria-pressed', floor.visible); gm.append(fl);
   gm.append(btn('画像で保存 (PNG)', () => { closeSheet(); savePNG(); }));
   gm.append(btn('自動で回して見る', () => { closeSheet(); setTurn(true); }));
   s.append(gm);
@@ -3541,11 +3834,14 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   g2.append(btn('今の作品を最初からやり直す', () => { closeSheet(); newScene(true); }, 'sb danger'));
   s.append(g2);
   s.append(h3('新しく入った機能'));
-  s.append(note('今回：このメニューの一番上に「作品一覧」（作品をいくつも持てます）。メッシュに「左右対称にそろえる」。面の張りなおしや面を減らすなど時間のかかる処理は、進み具合が出て途中でやめられるように（計算中も視点は動かせます）。「囲んで切る」は切る所を赤く見せてから確定。模様は対称の反対側で鏡写しに。面が20万をこえたらお知らせ。履歴にツール名を表示。'));
-  s.append(note('前回まで：ツールに「伸ばす」「模様」「囲んで切る」「ずらす」、ブラシのふち、全体をこの色で塗る（どれも「ツールを選ぶ」の中）。レイヤーの編集に寸法と高さ指定。履歴から戻る、自動で回して見る、3本指タップでやり直し。作品ファイルは圧縮した .nendo（以前の .json も開けます）。'));
+  s.append(note('今回：ツールに「埋める」（へこみだけを埋める。「削る」の反転と同じものを最初から選べるように）「角を立てる」（面を平らにしても角が丸まらない）「曲げる」（腕やしっぽの先をつかんで曲げる）を追加。「Z軸を上にする」と「床を表示」の切り替えを、次に開いたときも覚えているようにしました。自動保存した作品がブラウザの整理で消されにくくなるよう、保存の扱いを強めました（端末やブラウザによっては効かないので、大事な作品はこれまで通りファイルにも控えを）。このお知らせは、古い分を折りたたんで短くしました。'));
+  { const dt = document.createElement('details'); dt.className = 'info'; const sm = document.createElement('summary'); sm.textContent = 'これまでに入った機能 ▾'; sm.style.cssText = 'cursor:pointer;min-height:36px;display:flex;align-items:center';
+    const pa = document.createElement('p'); pa.style.margin = '0 0 6px'; pa.textContent = '前回：ツールに「層」（決まった高さで盛る）「削る」（出っ張りだけ平らに）「ねじる」。「滑らか」に「痩せにくく」を追加（「滑らか」を選んだ状態でもう一度押すと設定が開き、「通常」と切り替え。最初は通常）。左の列のボタンは、画面が低いとき・横持ちのときに右へ折り返して全部見えるように。スタンプの「描く」で、筆圧で太さ・濃さ（彫る深さ）を変えられます。なぞっている間の計算を軽くし、描画が止まったときは自動で戻すようにしました。';
+    const pb = document.createElement('p'); pb.style.margin = '0 0 6px'; pb.textContent = 'それより前：作品一覧（作品をいくつも持てます）、メッシュの「左右対称にそろえる」、時間のかかる処理の進み具合表示と中止、「囲んで切る」の確認、模様の鏡写し、面が多いときのお知らせ、履歴のツール名。ツールの「伸ばす」「模様」「囲んで切る」「ずらす」、ブラシのふち、全体をこの色で塗る。レイヤーの寸法と高さ指定。履歴から戻る、自動で回して見る、3本指タップでやり直し。作品ファイルは圧縮した .nendo（以前の .json も開けます）。';
+    dt.append(sm, pa, pb); s.append(dt); }
   s.append(h3('操作'));
   const k = div('keys');
-  k.innerHTML = '<b>右下の小さな三角</b><span>そのボタンは長押しでメニューが出ます（正面・中心・滑らか・マスク）</span><b>1本指</b><span>物体の上：彫る／物体の外：視点を回す</span><b>2本指</b><span>ピンチで拡大縮小、ドラッグで平行移動</span><b>2本指タップ</b><span>元に戻す</span><b>3本指タップ</b><span>やり直し</span><b>タップ</b><span>ほかの物体をタップで選択</span><b>滑らか</b><span>下の「滑らか」で切り替え。もう一度押すか「ツール」を押すと元のツールに戻る。長押しすると「全体を滑らかに」</span><b>ツールを反転</b><span>盛る⇔へこます、膨らます⇔縮ます など。ツールごとに覚えます</span><b>パース／平行</b><span>左上のボタンで遠近感あり・なしを切り替え</span><b>押して回す</b><span>右下の丸いボタンを押したままドラッグで視点を回す</span><b>正面</b><span>左上のボタンで正面から見る</span><b>レイヤーの窓の重なった四角</b><span>選んでいる以外のレイヤーを、押すたびに 表示→半透明→非表示 に切り替え</span><b>中心</b><span>押してから形をタップすると、そこを中心に回る。長押しで「原点に戻す」「全体の真ん中」なども選べる</span><b>マスク（左）</b><span>押すとマスクで塗るモード。マスクがあるときは「全解除」になる。長押しで範囲マスク・反転も選べる</span><b>ペン専用</b><span>ペンだけで彫り、指は視点の操作だけ。手のひらが触れても彫れません</span><b>目のボタン（上）</b><span>ツールやレイヤーを隠して画面を広く使う。もう一度押すと戻る</span><b>ペン</b><span>筆圧で強さと大きさが変わります</span>';
+  k.innerHTML = '<b>右下の小さな三角</b><span>そのボタンは長押しでメニューが出ます（正面・中心・滑らか・マスク）</span><b>1本指</b><span>物体の上：彫る／物体の外：視点を回す</span><b>2本指</b><span>ピンチで拡大縮小、ドラッグで平行移動</span><b>2本指タップ</b><span>元に戻す</span><b>3本指タップ</b><span>やり直し</span><b>履歴の点（上）</b><span>押した点の状態に戻る。オレンジが今、右の点線は元に戻した操作（押すとそこまで進め直す）</span><b>タップ</b><span>ほかの物体をタップで選択</span><b>滑らか</b><span>下の「滑らか」で切り替え。選んだ状態でもう一度押すと設定（効き方・全体を滑らかに）が開く。左の「ツール」を押すと元のツールに戻る。長押しでも「全体を滑らかに」</span><b>ツールを反転</b><span>盛る⇔へこます、膨らます⇔縮ます など。ツールごとに覚えます</span><b>パース／平行</b><span>左上のボタンで遠近感あり・なしを切り替え</span><b>押して回す</b><span>右下の丸いボタンを押したままドラッグで視点を回す</span><b>正面</b><span>左上のボタンで正面から見る</span><b>レイヤーの窓の重なった四角</b><span>選んでいる以外のレイヤーを、押すたびに 表示→半透明→非表示 に切り替え</span><b>中心</b><span>押してから形をタップすると、そこを中心に回る。長押しで「原点に戻す」「全体の真ん中」なども選べる</span><b>マスク（左）</b><span>押すとマスクで塗るモード。マスクがあるときは「全解除」になる。長押しで範囲マスク・反転も選べる</span><b>ペン専用</b><span>ペンだけで彫り、指は視点の操作だけ。手のひらが触れても彫れません</span><b>目のボタン（上）</b><span>ツールやレイヤーを隠して画面を広く使う。もう一度押すと戻る</span><b>ペン</b><span>筆圧で強さと大きさが変わります。スタンプの「描く」では、筆圧で線の太さ・濃さが変わります</span>';
   s.append(k);
   const p = document.createElement('p'); p.className = 'info'; p.textContent = '作業は、手を止めて数秒たつと、この端末のこのブラウザへ自動で保存されます（アプリを切り替えたときや閉じたときにも保存。ずっと彫り続けているときも、1分ほどごとに少し手が止まった所で保存）。元に戻すの履歴は保存されません。別の端末やブラウザに移すとき、念のための控えを残すときは「保存（作品ファイル）」を使ってください。'; s.append(p);
 });
@@ -3582,6 +3878,7 @@ async function saveScene() {
   }
   if (mig && WK.migrate === mig) WK.migrate = null;
   for (const r of dirty) savedVer.set(r.id, r.sm.ver); savedIds = ids; lastSaveAt = performance.now();
+  if (!saveScene.persistAsked) { saveScene.persistAsked = true; try { navigator.storage?.persist?.()?.catch?.(() => {}); } catch {} } // 保存した作品をブラウザに勝手に消されにくくする（頼むだけ。断られても今まで通り）
   return true;
 }
 async function loadSaved() { // 作品一覧ができる前の保存形式
@@ -3769,7 +4066,7 @@ renderer.setAnimationLoop(() => {
   lastRender = now;
   syncCursor3d(); syncWire(); renderer.render(scene, camera); if ($('ring').hidden && $('symRings').firstChild && $('symRings').firstChild.style.display !== 'none') drawSymRings(null, null, false);
 });
-window.__app = { makeGrid, worldBox, applyVoxel, occupancyAxis, gizmo, state, sculpt, doUndo, get camera() { return camera; }, hitRec, THREE, voxelBuild, signedVol, occupancy, makeGrid, worldBox };
+window.__app = { selectBrush, renderer, openDrawer, makeGrid, worldBox, applyVoxel, occupancyAxis, gizmo, state, sculpt, doUndo, get camera() { return camera; }, hitRec, THREE, voxelBuild, signedVol, occupancy, makeGrid, worldBox };
 
 // ---------- mask ----------
 const lasso = { pts: [], inv: false };
@@ -3952,7 +4249,7 @@ function viewFrom(dir) {
   const b = $('frontBtn'), pop = $('viewPop'); let st = null;
   const itemAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('#viewPop [data-v]') : null; };
   const mark = (it) => pop.querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('hot', x === it));
-  b.addEventListener('pointerdown', (e) => { st = { x: e.clientX, y: e.clientY, type: e.pointerType, moved: false }; try { b.setPointerCapture(e.pointerId); } catch {} pop.hidden = false; mark(null); e.preventDefault(); });
+  b.addEventListener('pointerdown', (e) => { st = { x: e.clientX, y: e.clientY, type: e.pointerType, moved: false }; try { b.setPointerCapture(e.pointerId); } catch {} pop.hidden = false; placePop(pop, b); mark(null); e.preventDefault(); });
   b.addEventListener('pointermove', (e) => { if (!st) return; if (Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) st.moved = true; mark(itemAt(e.clientX, e.clientY)); });
   b.addEventListener('pointerup', (e) => {
     if (!st) return; const it = itemAt(e.clientX, e.clientY); const s0 = st; st = null; mark(null);
@@ -4145,7 +4442,7 @@ function pivotAction(k) {
   const b = $('pivotBtn'), pop = $('pivotPop'); let st = null, suppress = false;
   const itemAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('#pivotPop [data-pv]') : null; };
   const mark = (it) => pop.querySelectorAll('[data-pv]').forEach((x) => x.classList.toggle('hot', x === it));
-  b.addEventListener('pointerdown', (e) => { st = { open: false }; try { b.setPointerCapture(e.pointerId); } catch {} st.tm = setTimeout(() => { if (st) { st.open = true; pop.hidden = false; mark(null); navigator.vibrate?.(10); } }, 420); e.preventDefault(); });
+  b.addEventListener('pointerdown', (e) => { st = { open: false }; try { b.setPointerCapture(e.pointerId); } catch {} st.tm = setTimeout(() => { if (st) { st.open = true; pop.hidden = false; placePop(pop, b); mark(null); navigator.vibrate?.(10); } }, 420); e.preventDefault(); });
   b.addEventListener('pointermove', (e) => { if (st?.open) mark(itemAt(e.clientX, e.clientY)); });
   const up = (e, cancel) => {
     if (!st) return; clearTimeout(st.tm); const s0 = st; st = null; mark(null);
@@ -4761,7 +5058,7 @@ function maskAction(k) {
   const b = $('maskBtn'), pop = $('maskPop'); let st = null, suppress = false;
   const itemAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('#maskPop [data-mk]') : null; };
   const mark = (it) => pop.querySelectorAll('[data-mk]').forEach((x) => x.classList.toggle('hot', x === it));
-  b.addEventListener('pointerdown', (e) => { st = { open: false }; try { b.setPointerCapture(e.pointerId); } catch {} st.tm = setTimeout(() => { if (st) { st.open = true; pop.hidden = false; mark(null); navigator.vibrate?.(10); } }, 420); e.preventDefault(); });
+  b.addEventListener('pointerdown', (e) => { st = { open: false }; try { b.setPointerCapture(e.pointerId); } catch {} st.tm = setTimeout(() => { if (st) { st.open = true; pop.hidden = false; placePop(pop, b); mark(null); navigator.vibrate?.(10); } }, 420); e.preventDefault(); });
   b.addEventListener('pointermove', (e) => { if (st?.open) mark(itemAt(e.clientX, e.clientY)); });
   const up = (e, cancel) => {
     if (!st) return; clearTimeout(st.tm); const s0 = st; st = null; mark(null);
@@ -4855,6 +5152,7 @@ function renderFavs() {
 renderFavs();
 
 // ---------- reorder layers by press-and-drag ----------
+try { const z = localStorage.getItem('nendo-zup'); if (z !== null) state.zup = z === '1'; if (localStorage.getItem('nendo-floorvis') === '0') floor.visible = false; } catch {}
 try { for (const k of ['penStr', 'penSize']) { const v = localStorage.getItem('nendo-' + k); if (v !== null) state[k] = v === '1'; } } catch {}
 function attachLayerDrag(row, r) {
   row.addEventListener('pointerdown', (e) => {
@@ -4896,6 +5194,7 @@ function attachLayerDrag(row, r) {
 }
 
 </script>
+
 
 
 </body></html>
