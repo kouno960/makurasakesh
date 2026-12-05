@@ -382,6 +382,8 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
 @media (prefers-reduced-motion: reduce) { #jobFill { transition: none; } }
 #app.busy #top, #app.busy #params, #app.busy #hist, #app.busy #bar, #app.busy #layers, #app.busy #quick, #app.busy #favs, #app.busy #maskBtn, #app.busy #outBar, #app.busy #placeBar, #app.busy #ltBar, #app.busy #lcBar, #app.busy #trimWrap, #app.busy #tfWrap { pointer-events: none; opacity: .45; }
 #app.busy #toast { top: 86px; }
+#app.busy #resetBtn { pointer-events: auto; }
+#resetBtn.flash { background: var(--raise); }
 /* 囲んで切る：切る前の確認 */
 #lcBar { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); right: 96px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--panel-solid); border: 1px solid var(--danger); border-radius: 14px; padding: 8px; z-index: 7; }
 #lcInfo { font-size: 12px; line-height: 1.4; }
@@ -453,6 +455,7 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
     <button class="ib" id="menuBtn" aria-label="メニュー"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div class="title">ねんどこねりライナー<small id="triInfo"></small></div>
     <button class="ib" id="cleanBtn" aria-label="ツールを隠す" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+    <button class="ib" id="resetBtn" aria-label="操作をリセット（形を触れなくなったとき）" title="操作をリセット"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.3h-4.3"/><circle cx="12" cy="12" r="2.2"/></svg></button>
     <button class="ib" id="fitBtn" aria-label="全体を表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="ib" id="undo" aria-label="元に戻す"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="ib" id="redo" aria-label="やり直し"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
@@ -679,6 +682,7 @@ function bvhNext() {
     bvhW.pend.delete(sm);
     if (!sm.bvhDirty || (sm.bvh && sm.bvhTopo === sm.topoVer && sm.bvhNV === sm.nV)) continue;
     const id = ++bvhW.seq; bvhW.cur = { id, sm, topo: sm.topoVer, nV: sm.nV, ver: sm.ver };
+    setTimeout(() => { if (bvhW.cur && bvhW.cur.id === id) { console.warn('BVH worker timeout'); bvhFail(); } }, 12000); // 作業場が返事をしないまま：こちらで作る（当たり判定が古いままにならないように）
     const pos = sm.pos.slice(0, sm.nV * 3), idx = sm.idx.slice(0, sm.nT * 3);
     bvhW.w.postMessage({ id, pos, idx }, [pos.buffer, idx.buffer]); return;
   }
@@ -2462,7 +2466,7 @@ function resize() {
   renderer.setSize(w, h, false); const asp = w / Math.max(1, h);
   persp.aspect = asp; ortho.left = (-orthoH * asp) / 2; ortho.right = (orthoH * asp) / 2; ortho.top = orthoH / 2; ortho.bottom = -orthoH / 2;
   const shift = freeArea().cx - w / 2;
-  for (const c of [persp, ortho]) { c.setViewOffset(w, h, -shift, 0, w, h); c.updateProjectionMatrix(); }
+  for (const c of [persp, ortho]) { c.setViewOffset(w, h, -shift, (window.__viewUp || 0) * h, w, h); c.updateProjectionMatrix(); } // __viewUp：下に窓を出している間、形を上へずらして見せる
 }
 new ResizeObserver(() => { _cRect = null; resize(); needRender(); }).observe(view);
 
@@ -2619,6 +2623,111 @@ function primitive(kind) {
 }
 function addPrimitive(kind) {
   const { g, name } = primitive(kind);
+  addGeo(g, name);
+}
+// ---------- らせん（ばね・巻き貝）とドリル（ねじれた棒）：数字で形を決めて作る ----------
+const SPIRAL_DEF = { kind: 'coil', turns: 4, rad: 16, h: 50, thick: 5, tipThick: 100, tipRad: 100, dturns: 2.5, dr: 12, dh: 60, blades: 2, depth: 70, tip: 0, point: true, left: false };
+let spiralP = { ...SPIRAL_DEF };
+try { const v = JSON.parse(localStorage.getItem('nendo-spiral') || 'null'); if (v && typeof v === 'object') for (const k of Object.keys(SPIRAL_DEF)) if (typeof v[k] === typeof SPIRAL_DEF[k]) spiralP[k] = v[k]; } catch {}
+function spiralGeo(P) {
+  const pos = [], idx = []; const lerp = (a, b, t) => a + (b - a) * t; const dir = P.left ? -1 : 1;
+  const addV = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; };
+  const bridge = (s0, s1, n) => { for (let j = 0; j < n; j++) { const a = s0 + j, b = s0 + ((j + 1) % n), c = s1 + j, d = s1 + ((j + 1) % n); idx.push(a, b, d, a, d, c); } };
+  const fan = (s, n, apex) => { for (let j = 0; j < n; j++) idx.push(apex, s + j, s + ((j + 1) % n)); }; // 最後の輪のふた
+  const cap = (s, n, apex) => { for (let j = 0; j < n; j++) idx.push(apex, s + ((j + 1) % n), s + j); }; // 最初の輪のふた（向きは fan と逆）
+  const rings = []; let N;
+  if (P.kind === 'coil') {
+    // 管を、らせんの道すじに沿って並べる。先へ行くほど、管の太さ（tipThick）と巻きの広さ（tipRad）を変えられる
+    const T = Math.max(0.25, P.turns); N = 20; const M = Math.max(24, Math.round(T * 72));
+    const C = [], Tg = [];
+    for (let i = 0; i <= M; i++) { const u = i / M, th = dir * T * u * Math.PI * 2, R = P.rad * lerp(1, P.tipRad / 100, u); C.push(new V3(R * Math.cos(th), -P.h / 2 + P.h * u, R * Math.sin(th))); }
+    for (let i = 0; i <= M; i++) { const t = C[Math.min(M, i + 1)].clone().sub(C[Math.max(0, i - 1)]); if (t.lengthSq() < 1e-12) t.set(0, 1, 0); Tg.push(t.normalize()); }
+    const rr = (u) => Math.max(0.2, P.thick * lerp(1, P.tipThick / 100, u));
+    let nv = new V3(0, 1, 0); if (Math.abs(nv.dot(Tg[0])) > 0.9) nv.set(1, 0, 0); nv.addScaledVector(Tg[0], -nv.dot(Tg[0])).normalize();
+    const ring = (c, t, n, r) => { const b = new V3().crossVectors(t, n); const s = pos.length / 3; for (let j = 0; j < N; j++) { const a = (j / N) * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a); addV(c.x + (n.x * cs + b.x * sn) * r, c.y + (n.y * cs + b.y * sn) * r, c.z + (n.z * cs + b.z * sn) * r); } rings.push(s); };
+    const frames = [];
+    for (let i = 0; i <= M; i++) { nv.addScaledVector(Tg[i], -nv.dot(Tg[i])); if (nv.lengthSq() < 1e-12) nv.set(1, 0, 0).addScaledVector(Tg[i], -Tg[i].x); nv.normalize(); frames.push(nv.clone()); }
+    const K = 4, r0 = rr(0), r1 = rr(1);
+    const a0 = addV(...C[0].clone().addScaledVector(Tg[0], -r0).toArray()); // はじまり：丸く閉じる
+    for (let k = 1; k < K; k++) { const ph = (Math.PI / 2) * (1 - k / K); ring(C[0].clone().addScaledVector(Tg[0], -r0 * Math.sin(ph)), Tg[0], frames[0], r0 * Math.cos(ph)); }
+    for (let i = 0; i <= M; i++) ring(C[i], Tg[i], frames[i], rr(i / M));
+    let a1;
+    if (P.point) a1 = addV(...C[M].clone().addScaledVector(Tg[M], r1 * 3).toArray()); // 先：とがらせる
+    else { for (let k = K - 1; k >= 1; k--) { const ph = (Math.PI / 2) * (1 - k / K); ring(C[M].clone().addScaledVector(Tg[M], r1 * Math.sin(ph)), Tg[M], frames[M], r1 * Math.cos(ph)); } a1 = addV(...C[M].clone().addScaledVector(Tg[M], r1).toArray()); }
+    cap(rings[0], N, a0);
+    for (let q = 0; q + 1 < rings.length; q++) bridge(rings[q], rings[q + 1], N);
+    fan(rings[rings.length - 1], N, a1);
+  } else {
+    // ドリル：羽（出っ張り）のある断面を、ねじりながら積み上げる。先へ行くほど細く（tip）
+    const T = P.dturns, n = Math.max(2, Math.round(P.blades)), R = P.dr, H = P.dh, d = Math.min(0.95, P.depth / 100);
+    N = Math.max(48, n * 16); const M = Math.max(32, Math.round(Math.abs(T) * 48) + 16); const sEnd = Math.max(0.03, P.tip / 100);
+    const prof = (phi) => 1 - d + d * Math.pow(0.5 + 0.5 * Math.cos(n * phi), 2);
+    const a0 = addV(0, -H / 2, 0);
+    for (let i = 0; i <= M; i++) {
+      const u = i / M, y = -H / 2 + H * u, th = dir * T * u * Math.PI * 2, sc = R * lerp(1, sEnd, u); const s = pos.length / 3;
+      for (let j = 0; j < N; j++) { const ph = (j / N) * Math.PI * 2, r = prof(ph) * sc; addV(r * Math.cos(ph + th), y, r * Math.sin(ph + th)); }
+      rings.push(s);
+    }
+    const a1 = addV(0, H / 2 + (P.point ? R * sEnd * 1.6 : 0), 0);
+    cap(rings[0], N, a0);
+    for (let q = 0; q + 1 < rings.length; q++) bridge(rings[q], rings[q + 1], N);
+    fan(rings[rings.length - 1], N, a1);
+  }
+  // 面の表裏をそろえる（体積がマイナスなら全部裏返す）
+  let vol = 0;
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3; vol += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]); }
+  if (vol < 0) for (let t = 0; t < idx.length; t += 3) { const x = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = x; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return g;
+}
+function spiralWarn(P) {
+  if (P.kind !== 'coil') return '';
+  const T = Math.max(0.25, P.turns), tk = P.thick * Math.max(1, P.tipThick / 100);
+  const gap = Math.hypot(P.h / T, (P.rad * Math.abs(1 - P.tipRad / 100)) / T);
+  if (T >= 1 && gap < tk * 2) return '※ となりの巻きの管どうしが重なっています。そのままでも彫れますが、3Dプリントの前には重なりがない形のほうが安全です（「高さ」を上げるか「太さ」を下げると離れます）';
+  if (P.rad * Math.min(1, P.tipRad / 100) < P.thick * Math.min(1, P.tipThick / 100)) return '※ 巻きの広さより管が太く、真ん中で管が重なっています';
+  return '';
+}
+function openSpiralSheet() {
+  openSheet('らせん・ドリルを追加', (s) => {
+    s.style.maxHeight = '52%'; $('scrim').style.background = 'rgba(0,0,0,.08)'; window.__viewUp = 0.24; resize();
+    const prev = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshMatcapMaterial({ color: 0xeaa23e, matcap: MATCAPS[matcapKey].tex })); prev.frustumCulled = false; scene.add(prev);
+    for (const r of state.objects) { const m = r.mesh.material; m.transparent = true; m.opacity = 0.18; m.depthWrite = false; m.needsUpdate = true; } // 見本が隠れないように、今ある形は半透明に
+    window.__shClose = () => { for (const r of state.objects) { const m = r.mesh.material; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.needsUpdate = true; } applyOthers(); scene.remove(prev); prev.geometry.dispose(); prev.material.dispose(); window.__viewUp = 0; $('scrim').style.background = ''; resize(); needRender(); };
+    const warn = note(''); warn.style.color = 'var(--accent)';
+    let pend = false;
+    const upd = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; if (!prev.parent) return; const g = spiralGeo(spiralP); g.computeVertexNormals(); prev.geometry.dispose(); prev.geometry = g; warn.textContent = spiralWarn(spiralP); needRender(); try { localStorage.setItem('nendo-spiral', JSON.stringify(spiralP)); } catch {} }); };
+    const kinds = div('grid'); const box = document.createElement('div');
+    const kb = {}; for (const [k, n] of [['coil', 'らせん（ばね・巻き貝）'], ['drill', 'ドリル（ねじれた棒）']]) { kb[k] = btn(n, () => { spiralP.kind = k; build(); upd(); }); kinds.append(kb[k]); }
+    s.append(kinds, box);
+    const sl = (key, label, min, max, step, unit) => {
+      const row = div('rowr'); row.innerHTML = `<label></label><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
+      row.querySelector('label').textContent = label; const inp = row.querySelector('input'), out = row.querySelector('output'); inp.setAttribute('aria-label', label);
+      const show = () => (out.textContent = (+spiralP[key]).toFixed(step < 1 ? (step < 0.5 ? 2 : 1) : 0) + unit);
+      inp.value = spiralP[key]; show(); inp.oninput = () => { spiralP[key] = +inp.value; show(); upd(); }; return row;
+    };
+    const ck = (key, label) => { const c = document.createElement('label'); c.className = 'check'; c.innerHTML = '<input type="checkbox"> '; c.append(label); const i = c.querySelector('input'); i.checked = !!spiralP[key]; i.onchange = () => { spiralP[key] = i.checked; upd(); }; return c; };
+    const PRESETS = {
+      coil: [['ばね', { turns: 4, rad: 16, h: 50, thick: 5, tipThick: 100, tipRad: 100, point: false }], ['巻き貝', { turns: 5, rad: 18, h: 40, thick: 10, tipThick: 15, tipRad: 8, point: true }], ['つの', { turns: 1.5, rad: 14, h: 60, thick: 8, tipThick: 5, tipRad: 40, point: true }], ['うずまき', { turns: 3.5, rad: 30, h: 0, thick: 3, tipThick: 100, tipRad: 15, point: false }]],
+      drill: [['ドリル', { dturns: 2.5, dr: 12, dh: 60, blades: 2, depth: 70, tip: 0, point: true }], ['ねじり棒', { dturns: 1, dr: 10, dh: 60, blades: 4, depth: 30, tip: 100, point: false }], ['ソフトクリーム', { dturns: 3, dr: 18, dh: 45, blades: 6, depth: 40, tip: 0, point: true }]],
+    };
+    function build() {
+      for (const k in kb) kb[k].setAttribute('aria-pressed', spiralP.kind === k);
+      box.innerHTML = ''; const k = spiralP.kind;
+      box.append(h3('おすすめ')); const pg = div('grid'); for (const [n, v] of PRESETS[k]) pg.append(btn(n, () => { Object.assign(spiralP, v); build(); upd(); })); box.append(pg);
+      box.append(h3('数値'));
+      if (k === 'coil') box.append(sl('turns', '巻き数', 0.5, 12, 0.5, '回'), sl('h', '高さ', 0, 150, 1, 'mm'), sl('rad', '巻きの広さ', 2, 60, 0.5, 'mm'), sl('thick', '太さ', 0.5, 25, 0.5, 'mm'), sl('tipThick', '先の太さ', 0, 200, 5, '%'), sl('tipRad', '先の巻きの広さ', 0, 200, 5, '%'));
+      else box.append(sl('dturns', 'ねじれ数', 0.25, 8, 0.25, '回'), sl('dh', '高さ', 5, 150, 1, 'mm'), sl('dr', '太さ（半径）', 2, 40, 0.5, 'mm'), sl('blades', '羽の数', 2, 8, 1, '枚'), sl('depth', '溝の深さ', 0, 90, 5, '%'), sl('tip', '先の大きさ', 0, 150, 5, '%'));
+      box.append(ck('point', '先をとがらせる'), ck('left', '左巻きにする'));
+      box.append(note(k === 'coil' ? '「先の太さ」「先の巻きの広さ」は、根元を100%として先へ行くほどその大きさに変わります（小さくすると巻き貝やつのの形）。' : '「先の大きさ」を小さくするほど先が細くなり、0%で円すいのドリルになります。'), warn);
+      const ga = div('grid'); ga.style.marginTop = '8px';
+      ga.append(btn('やめる', closeSheet), btn('この形を追加', () => { const g = spiralGeo(spiralP); const nm = spiralP.kind === 'coil' ? 'らせん' : 'ドリル'; closeSheet(); addGeo(g, nm); }, 'sb primary'));
+      box.append(ga);
+    }
+    build(); upd();
+  });
+}
+function addGeo(g, name) {
   const count = state.objects.filter((r) => r.name.startsWith(name)).length;
   const rec = makeRec(g, count ? `${name}${count + 1}` : name, COLORS[state.objects.length % COLORS.length]);
   densify(rec.sm, 30000);
@@ -2672,6 +2781,7 @@ $('addBtn').onclick = () => openSheet('形を追加', (s) => {
   s.append(grid);
   const p = document.createElement('p'); p.className = 'info'; p.textContent = '追加した形は原点（空間の真ん中）に置かれ、すぐ彫れる細かさになっています。重なってもかまいません。'; s.append(p);
   const g2 = div('grid'); g2.style.marginTop = '6px';
+  g2.append(btn(`らせん・ドリル<small>巻き数・太さ・先の細さを数字で決めて作ります（ばね・巻き貝・ドリルなど）</small>`, () => openSpiralSheet(), 'sb wide'));
   g2.append(btn(`輪郭から作る<small>画面に輪郭をぐるっと描くと、その形にふくらんだ形ができます（じゃがいも・ナスのような形）</small>`, () => { closeSheet(); startOutline(); }, 'sb wide'));
   s.append(g2);
 });
@@ -2682,11 +2792,12 @@ function btn(label, fn, cls = 'sb') { const b = document.createElement('button')
 function h3(t) { const h = document.createElement('h3'); h.textContent = t; return h; }
 function note(t) { const p = document.createElement('p'); p.className = 'info'; p.style.margin = '0 0 6px'; p.textContent = t; return p; }
 function openSheet(title, build) {
-  const s = $('sheet'); s.innerHTML = '<div class="grab"></div>';
+  if (window.__shClose) { const f = window.__shClose; window.__shClose = null; f(); }
+  const s = $('sheet'); s.innerHTML = '<div class="grab"></div>'; s.style.maxHeight = '';
   const h = document.createElement('h2'); h.textContent = title; s.append(h);
   build(s); s.hidden = false; $('scrim').hidden = false;
 }
-function closeSheet() { $('sheet').hidden = true; $('scrim').hidden = true; }
+function closeSheet() { $('sheet').hidden = true; $('scrim').hidden = true; if (window.__shClose) { const f = window.__shClose; window.__shClose = null; f(); } }
 $('scrim').onclick = closeSheet;
 
 function openObjectSheet(r) {
@@ -3510,7 +3621,8 @@ function drawSymRings(e, P, show, hit0) {
 }
 function onDown(e) {
   if (!$('hint').hidden) { $('hint').hidden = true; try { localStorage.setItem('nendo-hint', '1'); } catch {} }
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() });
+  if (e.isPrimary && pointers.size) healPointers(e.pointerType); // 同じ種類の「最初の指（ペン）」が来た＝前の分は離したのに知らせが来なかった残り
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), type: e.pointerType });
   if (controls.autoRotate) setTurn(false);
   if (gesture && pointers.size >= 2) gesture.maxP = Math.max(gesture.maxP || 0, pointers.size); // 3本指タップ＝やり直し
   if (pointers.size === 1) {
@@ -3834,14 +3946,14 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   g2.append(btn('今の作品を最初からやり直す', () => { closeSheet(); newScene(true); }, 'sb danger'));
   s.append(g2);
   s.append(h3('新しく入った機能'));
-  s.append(note('今回：ツールに「埋める」（へこみだけを埋める。「削る」の反転と同じものを最初から選べるように）「角を立てる」（面を平らにしても角が丸まらない）「曲げる」（腕やしっぽの先をつかんで曲げる）を追加。「Z軸を上にする」と「床を表示」の切り替えを、次に開いたときも覚えているようにしました。自動保存した作品がブラウザの整理で消されにくくなるよう、保存の扱いを強めました（端末やブラウザによっては効かないので、大事な作品はこれまで通りファイルにも控えを）。このお知らせは、古い分を折りたたんで短くしました。'));
+  s.append(note('最新：上のバーに「操作をリセット」（くるっと矢印）を追加。形を触れなくなったときに押すと元に戻ります。指を離した知らせが届かなかったときは、次に触れたときに自動で直すようにもしました。　前回：ツールに「埋める」（へこみだけを埋める。「削る」の反転と同じものを最初から選べるように）「角を立てる」（面を平らにしても角が丸まらない）「曲げる」（腕やしっぽの先をつかんで曲げる）を追加。「Z軸を上にする」と「床を表示」の切り替えを、次に開いたときも覚えているようにしました。自動保存した作品がブラウザの整理で消されにくくなるよう、保存の扱いを強めました（端末やブラウザによっては効かないので、大事な作品はこれまで通りファイルにも控えを）。このお知らせは、古い分を折りたたんで短くしました。'));
   { const dt = document.createElement('details'); dt.className = 'info'; const sm = document.createElement('summary'); sm.textContent = 'これまでに入った機能 ▾'; sm.style.cssText = 'cursor:pointer;min-height:36px;display:flex;align-items:center';
     const pa = document.createElement('p'); pa.style.margin = '0 0 6px'; pa.textContent = '前回：ツールに「層」（決まった高さで盛る）「削る」（出っ張りだけ平らに）「ねじる」。「滑らか」に「痩せにくく」を追加（「滑らか」を選んだ状態でもう一度押すと設定が開き、「通常」と切り替え。最初は通常）。左の列のボタンは、画面が低いとき・横持ちのときに右へ折り返して全部見えるように。スタンプの「描く」で、筆圧で太さ・濃さ（彫る深さ）を変えられます。なぞっている間の計算を軽くし、描画が止まったときは自動で戻すようにしました。';
     const pb = document.createElement('p'); pb.style.margin = '0 0 6px'; pb.textContent = 'それより前：作品一覧（作品をいくつも持てます）、メッシュの「左右対称にそろえる」、時間のかかる処理の進み具合表示と中止、「囲んで切る」の確認、模様の鏡写し、面が多いときのお知らせ、履歴のツール名。ツールの「伸ばす」「模様」「囲んで切る」「ずらす」、ブラシのふち、全体をこの色で塗る。レイヤーの寸法と高さ指定。履歴から戻る、自動で回して見る、3本指タップでやり直し。作品ファイルは圧縮した .nendo（以前の .json も開けます）。';
     dt.append(sm, pa, pb); s.append(dt); }
   s.append(h3('操作'));
   const k = div('keys');
-  k.innerHTML = '<b>右下の小さな三角</b><span>そのボタンは長押しでメニューが出ます（正面・中心・滑らか・マスク）</span><b>1本指</b><span>物体の上：彫る／物体の外：視点を回す</span><b>2本指</b><span>ピンチで拡大縮小、ドラッグで平行移動</span><b>2本指タップ</b><span>元に戻す</span><b>3本指タップ</b><span>やり直し</span><b>履歴の点（上）</b><span>押した点の状態に戻る。オレンジが今、右の点線は元に戻した操作（押すとそこまで進め直す）</span><b>タップ</b><span>ほかの物体をタップで選択</span><b>滑らか</b><span>下の「滑らか」で切り替え。選んだ状態でもう一度押すと設定（効き方・全体を滑らかに）が開く。左の「ツール」を押すと元のツールに戻る。長押しでも「全体を滑らかに」</span><b>ツールを反転</b><span>盛る⇔へこます、膨らます⇔縮ます など。ツールごとに覚えます</span><b>パース／平行</b><span>左上のボタンで遠近感あり・なしを切り替え</span><b>押して回す</b><span>右下の丸いボタンを押したままドラッグで視点を回す</span><b>正面</b><span>左上のボタンで正面から見る</span><b>レイヤーの窓の重なった四角</b><span>選んでいる以外のレイヤーを、押すたびに 表示→半透明→非表示 に切り替え</span><b>中心</b><span>押してから形をタップすると、そこを中心に回る。長押しで「原点に戻す」「全体の真ん中」なども選べる</span><b>マスク（左）</b><span>押すとマスクで塗るモード。マスクがあるときは「全解除」になる。長押しで範囲マスク・反転も選べる</span><b>ペン専用</b><span>ペンだけで彫り、指は視点の操作だけ。手のひらが触れても彫れません</span><b>目のボタン（上）</b><span>ツールやレイヤーを隠して画面を広く使う。もう一度押すと戻る</span><b>ペン</b><span>筆圧で強さと大きさが変わります。スタンプの「描く」では、筆圧で線の太さ・濃さが変わります</span>';
+  k.innerHTML = '<b>右下の小さな三角</b><span>そのボタンは長押しでメニューが出ます（正面・中心・滑らか・マスク）</span><b>1本指</b><span>物体の上：彫る／物体の外：視点を回す</span><b>2本指</b><span>ピンチで拡大縮小、ドラッグで平行移動</span><b>2本指タップ</b><span>元に戻す</span><b>3本指タップ</b><span>やり直し</span><b>履歴の点（上）</b><span>押した点の状態に戻る。オレンジが今、右の点線は元に戻した操作（押すとそこまで進め直す）</span><b>タップ</b><span>ほかの物体をタップで選択</span><b>滑らか</b><span>下の「滑らか」で切り替え。選んだ状態でもう一度押すと設定（効き方・全体を滑らかに）が開く。左の「ツール」を押すと元のツールに戻る。長押しでも「全体を滑らかに」</span><b>ツールを反転</b><span>盛る⇔へこます、膨らます⇔縮ます など。ツールごとに覚えます</span><b>パース／平行</b><span>左上のボタンで遠近感あり・なしを切り替え</span><b>押して回す</b><span>右下の丸いボタンを押したままドラッグで視点を回す</span><b>正面</b><span>左上のボタンで正面から見る</span><b>レイヤーの窓の重なった四角</b><span>選んでいる以外のレイヤーを、押すたびに 表示→半透明→非表示 に切り替え</span><b>中心</b><span>押してから形をタップすると、そこを中心に回る。長押しで「原点に戻す」「全体の真ん中」なども選べる</span><b>マスク（左）</b><span>押すとマスクで塗るモード。マスクがあるときは「全解除」になる。長押しで範囲マスク・反転も選べる</span><b>ペン専用</b><span>ペンだけで彫り、指は視点の操作だけ。手のひらが触れても彫れません</span><b>くるっと矢印（上）</b><span>操作をリセット。形を触っても彫れない・回らないときに押すと、触れたままの指や途中のモードを片づけて、当たり判定も作り直します（形は変わりません）</span><b>目のボタン（上）</b><span>ツールやレイヤーを隠して画面を広く使う。もう一度押すと戻る</span><b>ペン</b><span>筆圧で強さと大きさが変わります。スタンプの「描く」では、筆圧で線の太さ・濃さが変わります</span>';
   s.append(k);
   const p = document.createElement('p'); p.className = 'info'; p.textContent = '作業は、手を止めて数秒たつと、この端末のこのブラウザへ自動で保存されます（アプリを切り替えたときや閉じたときにも保存。ずっと彫り続けているときも、1分ほどごとに少し手が止まった所で保存）。元に戻すの履歴は保存されません。別の端末やブラウザに移すとき、念のための控えを残すときは「保存（作品ファイル）」を使ってください。'; s.append(p);
 });
@@ -5193,7 +5305,78 @@ function attachLayerDrag(row, r) {
   });
 }
 
+// ---------- 操作のリセット（形を触れなくなったときの復帰） ----------
+// 指を離した知らせ（pointerup）が、アプリの切り替え・通知・画面のふちのジェスチャーなどで届かないと、
+// 「まだ指が触れている」と思い込んで、次に触ったのが2本目の指扱いになり彫れなくなる。その残りを片づける。
+function healPointers(type) {
+  let stale = 0;
+  for (const [id, p] of pointers) if (!type || p.type === type || !p.type) { pointers.delete(id); stale++; }
+  if (!stale) return 0;
+  try { if (sculpt.stroke || sculpt.move) endStroke(false); } catch (err) { console.error(err); sculpt.stroke = null; sculpt.move = null; }
+  try { if (tfDrag) tfDragEnd(false); } catch { tfDrag = null; }
+  if (gesture?.lasso || gesture?.outline) { lasso.pts = []; drawLasso(); }
+  if (gesture?.trimline) { lineTrim.a = null; drawTrimLine(); }
+  if (placing.drag) placing.drag = false;
+  if (!pointers.size) { gesture = null; controls.enableRotate = true; controls.enabled = true; }
+  return stale;
+}
+window.addEventListener('blur', () => { if (pointers.size) healPointers(null); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pointers.size) healPointers(null); });
+function resetInteraction() {
+  const done = [], W = [];
+  const step = (fn) => { try { fn(); } catch (err) { console.error(err); } };
+  if (pointers.size) { done.push('触れたままの指'); }
+  step(() => { pointers.clear(); gesture = null; });
+  step(() => { if (sculpt.stroke || sculpt.move) { endStroke(false); done.push('途中のなぞり'); } });
+  sculpt.stroke = null; sculpt.move = null;
+  step(() => { if (tfDrag) tfDragEnd(true); }); tfDrag = null;
+  step(() => { controls.enabled = true; controls.enableRotate = true; controls.enableZoom = true; controls.enablePan = true; controls.autoRotate = false; });
+  // 計算中のまま止まっている
+  if (state.busy || job.on) {
+    if (job.on) { job.cancel = true; done.push('計算'); setTimeout(() => { if (state.busy) step(jobEnd); }, 1500); }
+    else step(jobEnd);
+  }
+  if (switching) { switching = false; done.push('作品の切り替え'); }
+  // 途中のモード
+  step(() => { if (state.tf) { setTf(false); done.push('移動モード'); } });
+  step(() => { if (placing.on) { stopPlacing(); done.push('文字入れ'); } });
+  step(() => { if (trim.on) { endTrim(); done.push('平面で切る'); } });
+  step(() => { if (lineTrim.on || lineTrim.a) { lineTrim.a = null; drawTrimLine(); endLineTrim(); } });
+  step(() => { if (outline.on || !$('outBar').hidden) { endOutline(); done.push('輪郭から作る'); } });
+  step(() => { if (pivotPick.on) { pivotPick.on = false; $('pivotBtn').setAttribute('aria-pressed', false); } });
+  step(() => { if (lcut.on) { endLcut(); done.push('囲んで切る'); } });
+  step(() => { lasso.pts = []; lasso.cut = false; drawLasso(); });
+  // 開いたままの窓・メニュー
+  step(closeSheet);
+  for (const id of ['viewPop', 'pivotPop', 'maskPop', 'smPop', 'drawer']) step(() => { const el = $(id); if (el) el.hidden = true; });
+  step(() => { $('ring').hidden = true; ringCancel(); });
+  step(() => { $('quick').hidden = false; $('bar').classList.remove('dim'); $('params').classList.remove('dim'); });
+  // 当たり判定・近くの点を探す表を作り直す（古いままだと、触っても当たらないことがある）
+  step(() => { if (bvhW.cur || bvhW.state === 'loading') bvhFail(); });
+  for (const r of state.objects) step(() => {
+    const sm = r.sm; sm.jr = null; sm.hash = null; sm.hashKeep = null; sm.bvhDirty = true; sm.bvh = null; sm.buildBVH(); r._wi = null;
+  });
+  step(() => { _cRect = null; resize(); });
+  // 選んでいるレイヤー
+  step(() => {
+    if (!state.active || !state.objects.includes(state.active)) { const r = [...state.objects].reverse().find((o) => o.mesh.visible) || state.objects[0]; if (r) { setActive(r); done.push('レイヤーの選択'); } }
+  });
+  step(renderLayers); step(() => needRender(600));
+  // 設定のせいで彫れないとき（自動では変えずに知らせる）
+  const a = state.active;
+  if (a && !a.mesh.visible) W.push(`選んでいる「${a.name}」が非表示です`);
+  if (a && a.sm.hasMask() && !a.sm.mask.subarray(0, a.sm.nV).some((m) => m < 0.99)) W.push('全体がマスクされています（マスクの「全解除」で戻せます）');
+  if (state.penOnly) W.push('「ペン専用」がオンなので指では彫れません');
+  try { if (['lasso', 'lassocut', 'trim', 'mask'].includes(state.brush)) W.push(`今のツールは「${brushLabel(state.brush)}」です`); } catch {}
+  const w = W;
+  const b = $('resetBtn'); b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 400);
+  if (w.length) toast('操作をリセットしました。ただし：' + w.join('／'), 'err');
+  else toast(done.length ? `操作をリセットしました（${[...new Set(done)].join('・')}を片づけました）` : '操作をリセットしました。触れるようになったか試してください', 'ok');
+}
+$('resetBtn').onclick = resetInteraction;
+
 </script>
+
 
 
 
