@@ -447,7 +447,18 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
 #glLost button { height: 44px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
 #hint { left: 112px; }
 @media (orientation: landscape) and (max-height: 500px) { #layers footer, #layers header span { display: none !important; } }
-#drawPrInfo { flex: 1 1 90px; min-width: 0; font-family: var(--font-num); font-size: 11px; }
+#drawPrInfo { flex: 1 1 90px; min-width: 0; font-family: var(--font-num); font-size: 11px; } 
+/* らせん・ドリルの設定窓：縦長の画面は下に低め、横長の画面は左に縦長の列。スライダーを動かしている間は、そのスライダー以外を消す */
+#sheet.spiral { max-height: 46%; transition: background-color .15s, border-color .15s; }
+#sheet.spiral h2, #sheet.spiral h3, #sheet.spiral .grab, #sheet.spiral .grid, #sheet.spiral .check, #sheet.spiral .info, #sheet.spiral .rowr { transition: opacity .15s; }
+@media (orientation: landscape) {
+  #sheet.spiral { left: 0; right: auto; top: 0; bottom: 0; width: min(340px, 46vw); max-height: none; border-top: 0; border-right: 1px solid var(--line); border-radius: 0 16px 16px 0; padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-right: 14px; }
+  #sheet.spiral .grab { display: none; }
+}
+#sheet.peek { background-color: transparent; border-color: transparent; }
+#sheet.peek h2, #sheet.peek h3, #sheet.peek .grab, #sheet.peek .grid, #sheet.peek .check, #sheet.peek .info, #sheet.peek .rowr:not(.act) { opacity: 0; pointer-events: none; }
+#sheet.peek .rowr.act { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; }
+@media (prefers-reduced-motion: reduce) { #sheet.spiral, #sheet.spiral * { transition: none !important; } }
 </style>
 
 <div id="app">
@@ -2466,7 +2477,7 @@ function resize() {
   renderer.setSize(w, h, false); const asp = w / Math.max(1, h);
   persp.aspect = asp; ortho.left = (-orthoH * asp) / 2; ortho.right = (orthoH * asp) / 2; ortho.top = orthoH / 2; ortho.bottom = -orthoH / 2;
   const shift = freeArea().cx - w / 2;
-  for (const c of [persp, ortho]) { c.setViewOffset(w, h, -shift, (window.__viewUp || 0) * h, w, h); c.updateProjectionMatrix(); } // __viewUp：下に窓を出している間、形を上へずらして見せる
+  for (const c of [persp, ortho]) { c.setViewOffset(w, h, -shift - (window.__viewDX || 0), (window.__viewUp || 0) * h, w, h); c.updateProjectionMatrix(); } // __viewUp：下に窓を出している間、形を上へずらして見せる
 }
 new ResizeObserver(() => { _cRect = null; resize(); needRender(); }).observe(view);
 
@@ -2626,11 +2637,14 @@ function addPrimitive(kind) {
   addGeo(g, name);
 }
 // ---------- らせん（ばね・巻き貝）とドリル（ねじれた棒）：数字で形を決めて作る ----------
-const SPIRAL_DEF = { kind: 'coil', turns: 4, rad: 16, h: 50, thick: 5, tipThick: 100, tipRad: 100, dturns: 2.5, dr: 12, dh: 60, blades: 2, depth: 70, tip: 0, point: true, left: false };
+const SPIRAL_DEF = { kind: 'coil', turns: 4, rad: 16, h: 50, thick: 5, tipThick: 100, tipRad: 100, dturns: 2.5, dr: 12, dh: 60, blades: 2, depth: 70, tip: 0, pointy: 70, left: false };
 let spiralP = { ...SPIRAL_DEF };
 try { const v = JSON.parse(localStorage.getItem('nendo-spiral') || 'null'); if (v && typeof v === 'object') for (const k of Object.keys(SPIRAL_DEF)) if (typeof v[k] === typeof SPIRAL_DEF[k]) spiralP[k] = v[k]; } catch {}
 function spiralGeo(P) {
   const pos = [], idx = []; const lerp = (a, b, t) => a + (b - a) * t; const dir = P.left ? -1 : 1;
+  // 先の形：0%＝丸（半球）〜100%＝細長く鋭くとがる。間はなめらかに変わり、根元の継ぎ目もなめらか
+  const tipA = Math.max(0, Math.min(1, (+P.pointy || 0) / 100)), KT = 6 + Math.round(10 * tipA);
+  const tipR = (t) => (1 - tipA) * Math.sqrt(Math.max(0, 1 - t * t)) + tipA * Math.cos((t * Math.PI) / 2);
   const addV = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; };
   const bridge = (s0, s1, n) => { for (let j = 0; j < n; j++) { const a = s0 + j, b = s0 + ((j + 1) % n), c = s1 + j, d = s1 + ((j + 1) % n); idx.push(a, b, d, a, d, c); } };
   const fan = (s, n, apex) => { for (let j = 0; j < n; j++) idx.push(apex, s + j, s + ((j + 1) % n)); }; // 最後の輪のふた
@@ -2651,9 +2665,25 @@ function spiralGeo(P) {
     const a0 = addV(...C[0].clone().addScaledVector(Tg[0], -r0).toArray()); // はじまり：丸く閉じる
     for (let k = 1; k < K; k++) { const ph = (Math.PI / 2) * (1 - k / K); ring(C[0].clone().addScaledVector(Tg[0], -r0 * Math.sin(ph)), Tg[0], frames[0], r0 * Math.cos(ph)); }
     for (let i = 0; i <= M; i++) ring(C[i], Tg[i], frames[i], rr(i / M));
-    let a1;
-    if (P.point) a1 = addV(...C[M].clone().addScaledVector(Tg[M], r1 * 3).toArray()); // 先：とがらせる
-    else { for (let k = K - 1; k >= 1; k--) { const ph = (Math.PI / 2) * (1 - k / K); ring(C[M].clone().addScaledVector(Tg[M], r1 * Math.sin(ph)), Tg[M], frames[M], r1 * Math.cos(ph)); } a1 = addV(...C[M].clone().addScaledVector(Tg[M], r1).toArray()); }
+    // 先：まっすぐ飛び出さず、らせんの道すじをそのまま延ばして、その上で細くして閉じる（長さと形は「先のとがり」で変わる）
+    const pt = (u) => { const th = dir * T * u * Math.PI * 2, R = P.rad * Math.max(0, lerp(1, P.tipRad / 100, u)); return new V3(R * Math.cos(th), -P.h / 2 + P.h * u, R * Math.sin(th)); };
+    const tipL = r1 * (1 + 3 * tipA);
+    const sp = Math.max(1e-6, pt(1).distanceTo(pt(1 - 1e-3)) / 1e-3); // 先の辺りで、u が1進むと道すじがどれだけ進むか
+    const SS = 240, uSpan = (tipL / sp) * 1.6, us = [1], ss = [0];
+    for (let q = 1; q <= SS; q++) { const u = 1 + (uSpan * q) / SS; us.push(u); ss.push(ss[q - 1] + pt(u).distanceTo(pt(us[q - 1]))); }
+    const endP = pt(us[SS]), endD = pt(us[SS]).sub(pt(us[SS - 1])); if (endD.lengthSq() < 1e-14) endD.copy(Tg[M]); endD.normalize();
+    const ptS = (s) => { // 先の根元から道すじに沿って s だけ進んだ点（道すじが足りなければ、最後の向きにまっすぐ）
+      if (s <= 0) return C[M].clone();
+      for (let q = 1; q <= SS; q++) if (ss[q] >= s) { const f = (s - ss[q - 1]) / Math.max(1e-9, ss[q] - ss[q - 1]); return pt(us[q - 1] + (us[q] - us[q - 1]) * f); }
+      return endP.clone().addScaledVector(endD, s - ss[SS]);
+    };
+    const ds = Math.max(tipL * 1e-3, 1e-4);
+    for (let k = 1; k < KT; k++) {
+      const t = k / KT, c = ptS(tipL * t), tg = ptS(tipL * t + ds).sub(ptS(tipL * t - ds)); if (tg.lengthSq() < 1e-14) tg.copy(Tg[M]); tg.normalize();
+      nv.addScaledVector(tg, -nv.dot(tg)); if (nv.lengthSq() < 1e-12) nv.copy(frames[M]); nv.normalize();
+      ring(c, tg, nv, r1 * tipR(t));
+    }
+    const a1 = addV(...ptS(tipL).toArray());
     cap(rings[0], N, a0);
     for (let q = 0; q + 1 < rings.length; q++) bridge(rings[q], rings[q + 1], N);
     fan(rings[rings.length - 1], N, a1);
@@ -2668,7 +2698,13 @@ function spiralGeo(P) {
       for (let j = 0; j < N; j++) { const ph = (j / N) * Math.PI * 2, r = prof(ph) * sc; addV(r * Math.cos(ph + th), y, r * Math.sin(ph + th)); }
       rings.push(s);
     }
-    const a1 = addV(0, H / 2 + (P.point ? R * sEnd * 1.6 : 0), 0);
+    const Re = R * sEnd, tipL = Re * (1 + 3 * tipA); // 先：ねじれを続けたまま、とがり具合に合わせて閉じる
+    for (let k = 1; k < KT; k++) {
+      const t = k / KT, th = dir * T * (1 + (tipL * t) / Math.max(H, 1e-3)) * Math.PI * 2, sc = Re * tipR(t); const s = pos.length / 3;
+      for (let j = 0; j < N; j++) { const ph = (j / N) * Math.PI * 2, r = prof(ph) * sc; addV(r * Math.cos(ph + th), H / 2 + tipL * t, r * Math.sin(ph + th)); }
+      rings.push(s);
+    }
+    const a1 = addV(0, H / 2 + tipL, 0);
     cap(rings[0], N, a0);
     for (let q = 0; q + 1 < rings.length; q++) bridge(rings[q], rings[q + 1], N);
     fan(rings[rings.length - 1], N, a1);
@@ -2690,35 +2726,68 @@ function spiralWarn(P) {
 }
 function openSpiralSheet() {
   openSheet('らせん・ドリルを追加', (s) => {
-    s.style.maxHeight = '52%'; $('scrim').style.background = 'rgba(0,0,0,.08)'; window.__viewUp = 0.24; resize();
+    s.classList.add('spiral'); window.__spiralOn = true; // 設定中は、形の上を触っても彫らない（回すだけ）
+    const cam0 = { p: camera.position.clone(), t: controls.target.clone(), z: camera.zoom }; // 閉じたら視点を元に戻す
     const prev = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshMatcapMaterial({ color: 0xeaa23e, matcap: MATCAPS[matcapKey].tex })); prev.frustumCulled = false; scene.add(prev);
     for (const r of state.objects) { const m = r.mesh.material; m.transparent = true; m.opacity = 0.18; m.depthWrite = false; m.needsUpdate = true; } // 見本が隠れないように、今ある形は半透明に
-    window.__shClose = () => { for (const r of state.objects) { const m = r.mesh.material; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.needsUpdate = true; } applyOthers(); scene.remove(prev); prev.geometry.dispose(); prev.material.dispose(); window.__viewUp = 0; $('scrim').style.background = ''; resize(); needRender(); };
+    window.__shClose = () => { window.removeEventListener('resize', onWin); window.__spiralOn = false; s.classList.remove('spiral', 'peek'); for (const r of state.objects) { const m = r.mesh.material; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.needsUpdate = true; } applyOthers(); scene.remove(prev); prev.geometry.dispose(); prev.material.dispose(); window.__viewUp = 0; window.__viewDX = 0; const back = () => { const dm = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = dm; /* 回した勢いの残りを先に使い切る */ camera.position.copy(cam0.p); controls.target.copy(cam0.t); camera.zoom = cam0.z; camera.updateProjectionMatrix(); resize(); controls.update(); needRender(); }; back(); };
     const warn = note(''); warn.style.color = 'var(--accent)';
-    let pend = false;
-    const upd = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; if (!prev.parent) return; const g = spiralGeo(spiralP); g.computeVertexNormals(); prev.geometry.dispose(); prev.geometry = g; warn.textContent = spiralWarn(spiralP); needRender(); try { localStorage.setItem('nendo-spiral', JSON.stringify(spiralP)); } catch {} }); };
+    let pend = false, fitNext = true;
+    // 窓に隠れていない所の真ん中に見本が来るよう、画面をずらす（横長の画面は窓が左、縦長は下）
+    function lay() {
+      window.__viewUp = 0; window.__viewDX = 0;
+      const vr = view.getBoundingClientRect(), sr = s.getBoundingClientRect();
+      if (sr.width < vr.width * 0.7) window.__viewDX = Math.max(0, sr.right - vr.left - 60) / 2;
+      else window.__viewUp = Math.max(0, vr.bottom - sr.top) / 2 / Math.max(1, vr.height);
+      resize(); needRender();
+    }
+    // 見本の全体が、空いている所にちょうど収まる距離までカメラを寄せる（向きはそのまま）
+    function fitPrev() {
+      lay();
+      const g = prev.geometry; g.computeBoundingBox(); const box = g.boundingBox; if (!box || box.isEmpty()) return;
+      const vr = view.getBoundingClientRect(), sr = s.getBoundingClientRect(), H = Math.max(1, vr.height);
+      let fw = freeArea().fw, fh = H;
+      if (window.__viewDX) fw = Math.max(120, fw - window.__viewDX * 2); else fh = Math.max(80, H - Math.max(0, vr.bottom - sr.top));
+      const c = box.getCenter(new V3()), sz = Math.max(box.getSize(new V3()).length(), 10);
+      const dir = camera.position.clone().sub(controls.target).normalize();
+      const dist = Math.max((sz / TANF) * (H / fh), (sz / TANF) * (H / fw)) * 0.8;
+      controls.target.copy(c);
+      if (camera.isOrthographicCamera) { camera.position.copy(c).addScaledVector(dir, Math.max(dist, sz * 2)); camera.zoom = orthoH / (dist * TANF); camera.updateProjectionMatrix(); }
+      else camera.position.copy(c).addScaledVector(dir, dist);
+      controls.update(); needRender();
+    }
+    const onWin = () => { fitNext = true; upd(); }; window.addEventListener('resize', onWin); // 向きを変えたとき（縦⇔横）
+    const upd = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; if (!prev.parent) return; const g = spiralGeo(spiralP); g.computeVertexNormals(); prev.geometry.dispose(); prev.geometry = g; if (fitNext) { fitNext = false; fitPrev(); } warn.textContent = spiralWarn(spiralP); needRender(); try { localStorage.setItem('nendo-spiral', JSON.stringify(spiralP)); } catch {} }); };
     const kinds = div('grid'); const box = document.createElement('div');
-    const kb = {}; for (const [k, n] of [['coil', 'らせん（ばね・巻き貝）'], ['drill', 'ドリル（ねじれた棒）']]) { kb[k] = btn(n, () => { spiralP.kind = k; build(); upd(); }); kinds.append(kb[k]); }
+    const kb = {}; for (const [k, n] of [['coil', 'らせん（ばね・巻き貝）'], ['drill', 'ドリル（ねじれた棒）']]) { kb[k] = btn(n, () => { spiralP.kind = k; build(); fitNext = true; upd(); }); kinds.append(kb[k]); }
     s.append(kinds, box);
     const sl = (key, label, min, max, step, unit) => {
       const row = div('rowr'); row.innerHTML = `<label></label><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
       row.querySelector('label').textContent = label; const inp = row.querySelector('input'), out = row.querySelector('output'); inp.setAttribute('aria-label', label);
       const show = () => (out.textContent = (+spiralP[key]).toFixed(step < 1 ? (step < 0.5 ? 2 : 1) : 0) + unit);
-      inp.value = spiralP[key]; show(); inp.oninput = () => { spiralP[key] = +inp.value; show(); upd(); }; return row;
+      inp.value = spiralP[key]; show(); inp.oninput = () => { spiralP[key] = +inp.value; show(); upd(); };
+      inp.onchange = () => { fitNext = true; upd(); }; // 指を離したら、見本が収まるように寄せ直す
+      // 動かしている間は、このスライダー以外を消して形を見やすく
+      inp.addEventListener('pointerdown', () => {
+        row.classList.add('act'); s.classList.add('peek');
+        const end = () => { row.classList.remove('act'); s.classList.remove('peek'); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); };
+        window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+      });
+      return row;
     };
     const ck = (key, label) => { const c = document.createElement('label'); c.className = 'check'; c.innerHTML = '<input type="checkbox"> '; c.append(label); const i = c.querySelector('input'); i.checked = !!spiralP[key]; i.onchange = () => { spiralP[key] = i.checked; upd(); }; return c; };
     const PRESETS = {
-      coil: [['ばね', { turns: 4, rad: 16, h: 50, thick: 5, tipThick: 100, tipRad: 100, point: false }], ['巻き貝', { turns: 5, rad: 18, h: 40, thick: 10, tipThick: 15, tipRad: 8, point: true }], ['つの', { turns: 1.5, rad: 14, h: 60, thick: 8, tipThick: 5, tipRad: 40, point: true }], ['うずまき', { turns: 3.5, rad: 30, h: 0, thick: 3, tipThick: 100, tipRad: 15, point: false }]],
-      drill: [['ドリル', { dturns: 2.5, dr: 12, dh: 60, blades: 2, depth: 70, tip: 0, point: true }], ['ねじり棒', { dturns: 1, dr: 10, dh: 60, blades: 4, depth: 30, tip: 100, point: false }], ['ソフトクリーム', { dturns: 3, dr: 18, dh: 45, blades: 6, depth: 40, tip: 0, point: true }]],
+      coil: [['ばね', { turns: 4, rad: 16, h: 50, thick: 5, tipThick: 100, tipRad: 100, pointy: 0 }], ['巻き貝', { turns: 5, rad: 18, h: 40, thick: 10, tipThick: 15, tipRad: 8, pointy: 80 }], ['つの', { turns: 1.5, rad: 14, h: 60, thick: 8, tipThick: 5, tipRad: 40, pointy: 80 }], ['うずまき', { turns: 3.5, rad: 30, h: 0, thick: 3, tipThick: 100, tipRad: 15, pointy: 0 }]],
+      drill: [['ドリル', { dturns: 2.5, dr: 12, dh: 60, blades: 2, depth: 70, tip: 0, pointy: 80 }], ['ねじり棒', { dturns: 1, dr: 10, dh: 60, blades: 4, depth: 30, tip: 100, pointy: 0 }], ['ソフトクリーム', { dturns: 3, dr: 18, dh: 45, blades: 6, depth: 40, tip: 0, pointy: 80 }]],
     };
     function build() {
       for (const k in kb) kb[k].setAttribute('aria-pressed', spiralP.kind === k);
       box.innerHTML = ''; const k = spiralP.kind;
-      box.append(h3('おすすめ')); const pg = div('grid'); for (const [n, v] of PRESETS[k]) pg.append(btn(n, () => { Object.assign(spiralP, v); build(); upd(); })); box.append(pg);
+      box.append(h3('おすすめ')); const pg = div('grid'); for (const [n, v] of PRESETS[k]) pg.append(btn(n, () => { Object.assign(spiralP, v); build(); fitNext = true; upd(); })); box.append(pg);
       box.append(h3('数値'));
       if (k === 'coil') box.append(sl('turns', '巻き数', 0.5, 12, 0.5, '回'), sl('h', '高さ', 0, 150, 1, 'mm'), sl('rad', '巻きの広さ', 2, 60, 0.5, 'mm'), sl('thick', '太さ', 0.5, 25, 0.5, 'mm'), sl('tipThick', '先の太さ', 0, 200, 5, '%'), sl('tipRad', '先の巻きの広さ', 0, 200, 5, '%'));
       else box.append(sl('dturns', 'ねじれ数', 0.25, 8, 0.25, '回'), sl('dh', '高さ', 5, 150, 1, 'mm'), sl('dr', '太さ（半径）', 2, 40, 0.5, 'mm'), sl('blades', '羽の数', 2, 8, 1, '枚'), sl('depth', '溝の深さ', 0, 90, 5, '%'), sl('tip', '先の大きさ', 0, 150, 5, '%'));
-      box.append(ck('point', '先をとがらせる'), ck('left', '左巻きにする'));
+      box.append(sl('pointy', '先のとがり', 0, 100, 5, '%'), note('「先のとがり」は0%で丸く、上げるほど先が細長く鋭くなります。'), ck('left', '左巻きにする'));
       box.append(note(k === 'coil' ? '「先の太さ」「先の巻きの広さ」は、根元を100%として先へ行くほどその大きさに変わります（小さくすると巻き貝やつのの形）。' : '「先の大きさ」を小さくするほど先が細くなり、0%で円すいのドリルになります。'), warn);
       const ga = div('grid'); ga.style.marginTop = '8px';
       ga.append(btn('やめる', closeSheet), btn('この形を追加', () => { const g = spiralGeo(spiralP); const nm = spiralP.kind === 'coil' ? 'らせん' : 'ドリル'; closeSheet(); addGeo(g, nm); }, 'sb primary'));
@@ -2726,6 +2795,7 @@ function openSpiralSheet() {
     }
     build(); upd();
   });
+  $('scrim').hidden = true; // 設定中も、窓の外で形を回したり拡大したりできるように（閉じるのは「やめる」）
 }
 function addGeo(g, name) {
   const count = state.objects.filter((r) => r.name.startsWith(name)).length;
@@ -3629,6 +3699,7 @@ function onDown(e) {
     gesture = { t: performance.now(), moved: false, multi: false, stroke: false };
     if (e.button !== 0) return;
     if (state.busy) { if (state.active && hitRec(state.active, e)) hintOnce('busy', '計算中です。視点は動かせます（終わるまで形は変えられません）'); return; }
+    if (window.__spiralOn) return; // らせん・ドリルの設定中：触ると回すだけ（彫らない）
     if (lcut.on && state.brush !== 'lassocut') endLcut();
     if (state.tf) { tfDragStart(e); return; }
     if (trim.on) return;
