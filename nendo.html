@@ -194,6 +194,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #tfAxes button[data-ax="all"] { font-family: var(--font-ui); font-size: 12px; }
 #tfAxes .ax-x { color: #e0685a; } #tfAxes .ax-y { color: #7cc274; } #tfAxes .ax-z { color: #6c9ce8; }
 #tfAxes button[aria-pressed="true"] { background: var(--raise); border-color: currentColor; font-weight: 600; }
+#tfAxes #tfSnap, #tfAxes #tf2f { font-family: var(--font-num); font-size: 12px; margin-left: 4px; border-color: var(--line); }
+#tfAxes #tfSnap[aria-pressed="true"], #tfAxes #tf2f[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+#tfAxes #tf2f { font-family: var(--font-ui); }
+#tfRotQ { display: flex; gap: 4px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+#tfRotQ button { min-width: 56px; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--raise); font-size: 13px; cursor: pointer; padding: 0 10px; }
 #tfAxes button[data-ax="all"][aria-pressed="true"] { color: var(--cool); }
 #trimWrap { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); right: 96px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--panel-solid); border: 1px solid var(--cool); border-radius: 14px; padding: 8px; z-index: 7; }
 #ltBar { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); right: 96px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--panel-solid); border: 1px solid var(--cool); border-radius: 14px; padding: 8px; z-index: 7; }
@@ -457,8 +462,27 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
 }
 #sheet.peek { background-color: transparent; border-color: transparent; }
 #sheet.peek h2, #sheet.peek h3, #sheet.peek .grab, #sheet.peek .grid, #sheet.peek .check, #sheet.peek .info, #sheet.peek .rowr:not(.act) { opacity: 0; pointer-events: none; }
+/* 変形の窓：1行＝名前・軸・スライダー・数値 */
+.dfrow { display: grid; grid-template-columns: 92px auto minmax(0, 1fr) 46px; gap: 6px; align-items: center; min-height: 44px; }
+.dfrow label { font-size: 12px; color: var(--muted); line-height: 1.25; }
+.dfrow input[type="range"] { width: 100%; min-width: 0; accent-color: var(--accent); height: 32px; }
+.dfrow output { font-family: var(--font-num); font-size: 12px; text-align: right; }
+.dfax, .dfax2 { display: inline-flex; gap: 2px; flex-wrap: wrap; }
+.dfax2 { flex-direction: column; }
+.dfax button { min-width: 30px; height: 30px; padding: 0 4px; border-radius: 7px; border: 1px solid var(--line); background: var(--raise); font-family: var(--font-num); font-size: 12px; cursor: pointer; }
+.dfax .ax-x { color: #e0685a; } .dfax .ax-y { color: #7cc274; } .dfax .ax-z { color: #6c9ce8; }
+.dfax button[aria-pressed="true"] { border-color: currentColor; background: var(--bg); font-weight: 700; }
+#sheet.spiral .dfrow { transition: opacity .15s; }
+#sheet.peek .dfrow:not(.act) { opacity: 0; pointer-events: none; }
+#sheet.peek .dfrow.act { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; }
 #sheet.peek .rowr.act { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; }
 @media (prefers-reduced-motion: reduce) { #sheet.spiral, #sheet.spiral * { transition: none !important; } }
+/* マウスの操作（PC）の設定 */
+.navrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.navrow > span { font-size: 12px; color: var(--muted); }
+.navrow select { min-width: 0; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 0 6px; font-size: 13px; }
+.navrow .check { min-height: 40px; font-size: 12px; white-space: nowrap; }
+.navrow .check input:disabled + * , .navrow .check:has(input:disabled) { opacity: .55; }
 </style>
 
 <div id="app">
@@ -504,7 +528,8 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
     </aside>
     <svg id="lassoSvg"></svg>
     <div id="tfWrap" hidden><div id="tfLive"></div>
-      <div id="tfAxes" role="group" aria-label="軸"><span>軸</span><button data-ax="all" aria-pressed="true">全体</button><button data-ax="x" class="ax-x">X</button><button data-ax="y" class="ax-y">Y</button><button data-ax="z" class="ax-z">Z</button></div>
+      <div id="tfAxes" role="group" aria-label="軸"><span>軸</span><button data-ax="all" aria-pressed="true">全体</button><button data-ax="x" class="ax-x">X</button><button data-ax="y" class="ax-y">Y</button><button data-ax="z" class="ax-z">Z</button><button id="tfSnap" aria-pressed="false" hidden title="15°ごとにそろえる（PCはShiftを押している間も）">15°</button><button id="tf2f" aria-pressed="false" hidden title="オン：2本指で、どこでも形を動かす／オフ：両方の指が形の上のときだけ">2本指</button></div>
+      <div id="tfRotQ" role="group" aria-label="回転のボタン" hidden><button data-rq="-90">−90°</button><button data-rq="90">+90°</button><button data-rq="0">向きを戻す</button></div>
     <div id="tfBar" role="toolbar" aria-label="移動・変形">
       <button data-tf="translate" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M21 12l-3-3M21 12l-3 3"/></svg>移動</button>
       <button data-tf="rotate"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg>回転</button>
@@ -2397,7 +2422,7 @@ const persp = new THREE.PerspectiveCamera(38, 1, 0.5, 5000);
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -6000, 6000);
 let camera = persp; let orthoH = 100;
 camera.position.set(0, 40, 150);
-const floor = new THREE.GridHelper(300, 30, 0x2e343d, 0x22262d); floor.position.y = -40; scene.add(floor);
+const floor = new THREE.GridHelper(100, 10, 0x2e343d, 0x22262d); floor.position.y = -40; scene.add(floor);
 // 正面を表す▲（床の手前のふち。正面ボタンで見たときに手前側）
 const frontMark = (() => {
   const sh = new THREE.Shape(); sh.moveTo(0, 1); sh.lineTo(-0.8, -0.6); sh.lineTo(0.8, -0.6); sh.closePath();
@@ -2405,7 +2430,7 @@ const frontMark = (() => {
   m.rotation.x = -Math.PI / 2; // 床に寝かせる。先が手前（＋Z）を向く
   m.position.y = 0.05; floor.add(m); return m;
 })();
-let floorSize = 300; try { const v = +localStorage.getItem('nendo-floor'); if (v >= 50) floorSize = v; } catch {}
+let floorSize = 100; try { const v = +localStorage.getItem('nendo-floor'); if (v >= 50) floorSize = v; } catch {}
 function setFloorSize(sz) {
   floorSize = sz; const g = new THREE.GridHelper(sz, Math.round(sz / 10), 0x2e343d, 0x22262d); floor.geometry.dispose(); floor.geometry = g.geometry; g.material.dispose();
   const k = Math.max(4, sz * 0.035); frontMark.scale.set(k, k, 1); frontMark.position.z = sz / 2 + k * 1.1;
@@ -2505,7 +2530,12 @@ function densify(sm, target) {
 function addRec(rec, index = state.objects.length) {
   scene.add(rec.mesh); state.objects.splice(index, 0, rec);
 }
+// 対称の設定は、レイヤーごとに覚える（選びなおすと、そのレイヤーの設定に切り替わる）
+function symNow() { return { sym: state.sym.slice(0, 3), radial: state.radial || 0, radialAx: state.radialAx || 'y' }; }
 function setActive(rec) {
+  const prevA = state.active; if (prevA && prevA !== rec) prevA.symSet = symNow();
+  state.active = rec; // 先に切り替える（下の paintSym が、前のレイヤーの設定を上書きしないように）
+  if (rec && rec !== prevA) { if (rec.symSet) { state.sym = rec.symSet.sym.slice(0, 3); state.radial = rec.symSet.radial || 0; state.radialAx = rec.symSet.radialAx || 'y'; } else rec.symSet = symNow(); paintSym(); }
   needRender(); state.active = rec; sculpt.rec = rec; sculpt.sm = rec ? rec.sm : null;
   applyWire();
   gizmo.detach(); updateAxisHelper?.();
@@ -2797,6 +2827,72 @@ function openSpiralSheet() {
   });
   $('scrim').hidden = true; // 設定中も、窓の外で形を回したり拡大したりできるように（閉じるのは「やめる」）
 }
+// 底を平らに切る：切る高さをスライダーで決めながら、切り取られる所を赤く見せる
+function openCutSheet(r0) {
+  if (!r0) return toast('切るレイヤーを選んでください', 'err');
+  const B = worldBox(r0); const H = B.max.y - B.min.y;
+  if (!(H > 0.6)) return toast('形が低すぎて切れません', 'err');
+  const maxH = Math.max(1, Math.floor(H * 0.95 * 2) / 2);
+  state.cutH = Math.min(Math.max(0.5, state.cutH), maxH);
+  openSheet('底を平らに切る：' + r0.name, (s) => {
+    s.classList.add('spiral'); window.__spiralOn = true; // 設定中は、形の上を触っても彫らない（回すだけ）
+    const cam0 = { p: camera.position.clone(), t: controls.target.clone(), z: camera.zoom };
+    // 切り取られる所（切る高さより下）だけを赤く重ねて描く
+    const clip = new THREE.Plane(new V3(0, -1, 0), 0);
+    const red = new THREE.Mesh(r0.mesh.geometry, new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, clippingPlanes: [clip] }));
+    red.frustumCulled = false; red.renderOrder = 5; r0.mesh.add(red);
+    // 切る面（四角い板）とそのふち
+    const sx = (B.max.x - B.min.x) * 0.7 + H * 0.15 + 4, sz = (B.max.z - B.min.z) * 0.7 + H * 0.15 + 4;
+    const pg = new THREE.PlaneGeometry(sx * 2, sz * 2); pg.rotateX(-Math.PI / 2);
+    const plate = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(pg), new THREE.LineBasicMaterial({ color: 0xffd166 }));
+    plate.add(edge); plate.renderOrder = 6; plate.position.set((B.min.x + B.max.x) / 2, 0, (B.min.z + B.max.z) / 2); scene.add(plate);
+    const info = note(''); info.style.fontWeight = '600';
+    const put = () => {
+      const y = B.min.y + state.cutH; clip.constant = y; plate.position.y = y;
+      info.textContent = `下から ${state.cutH.toFixed(1)} mm を切ります（全体の高さ ${H.toFixed(1)} mm → 残り ${(H - state.cutH).toFixed(1)} mm）`;
+      needRender();
+    };
+    window.__shClose = () => { window.removeEventListener('resize', lay); window.__spiralOn = false; s.classList.remove('spiral', 'peek'); r0.mesh.remove(red); red.material.dispose(); scene.remove(plate); pg.dispose(); plate.material.dispose(); edge.geometry.dispose(); edge.material.dispose(); window.__viewUp = 0; window.__viewDX = 0; const dm = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = dm; camera.position.copy(cam0.p); controls.target.copy(cam0.t); camera.zoom = cam0.z; camera.updateProjectionMatrix(); resize(); controls.update(); needRender(); };
+    function lay() { // 窓に隠れていない所の真ん中に形が来るよう、画面をずらす（横長の画面は窓が左、縦長は下）
+      window.__viewUp = 0; window.__viewDX = 0;
+      const vr = view.getBoundingClientRect(), sr = s.getBoundingClientRect();
+      if (sr.width < vr.width * 0.7) window.__viewDX = Math.max(0, sr.right - vr.left - 60) / 2; else window.__viewUp = Math.max(0, vr.bottom - sr.top) / 2 / Math.max(1, vr.height);
+      resize(); needRender();
+    }
+    // 横から少し見下ろす向きにして、形の全体が空いている所に収まるよう寄せる
+    function fit() {
+      lay();
+      const vr = view.getBoundingClientRect(), sr = s.getBoundingClientRect(), VH = Math.max(1, vr.height);
+      let fw = freeArea().fw, fh = VH;
+      if (window.__viewDX) fw = Math.max(120, fw - window.__viewDX * 2); else fh = Math.max(80, VH - Math.max(0, vr.bottom - sr.top));
+      const c = B.getCenter(new V3()), szl = Math.max(B.getSize(new V3()).length(), 10);
+      const dir = camera.position.clone().sub(controls.target); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize(); dir.y = 0.36; dir.normalize();
+      const dist = Math.max((szl / TANF) * (VH / fh), (szl / TANF) * (VH / fw)) * 0.75;
+      controls.target.copy(c);
+      if (camera.isOrthographicCamera) { camera.position.copy(c).addScaledVector(dir, Math.max(dist, szl * 2)); camera.zoom = orthoH / (dist * TANF); camera.updateProjectionMatrix(); }
+      else camera.position.copy(c).addScaledVector(dir, dist);
+      controls.update(); needRender();
+    }
+    window.addEventListener('resize', lay);
+    s.append(note('赤くなった所が切り取られます。黄色の板が切る位置です。窓の外をなぞると形を回して見られます。'));
+    const row = div('rowr'); row.innerHTML = `<label>切る高さ</label><input type="range" min="0.5" max="${maxH}" step="0.5" aria-label="切る高さ"><output></output>`;
+    const inp = row.querySelector('input'), out = row.querySelector('output');
+    const show = () => { inp.value = state.cutH; out.textContent = state.cutH.toFixed(1) + 'mm'; put(); };
+    inp.oninput = () => { state.cutH = +inp.value; show(); };
+    inp.addEventListener('pointerdown', () => { row.classList.add('act'); s.classList.add('peek'); const end = () => { row.classList.remove('act'); s.classList.remove('peek'); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); }; window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); });
+    s.append(row, info);
+    const fine = div('grid'); fine.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    for (const [n, d] of [['−1', -1], ['−0.5', -0.5], ['+0.5', 0.5], ['+1', 1]]) fine.append(btn(n + 'mm', () => { state.cutH = Math.min(maxH, Math.max(0.5, Math.round((state.cutH + d) * 2) / 2)); show(); }));
+    s.append(fine);
+    s.append(note('切った後は面を張りなおします（細かさはメッシュの「面を張りなおす」の設定）。「元に戻す」で戻せます。'));
+    const ga = div('grid'); ga.style.marginTop = '8px';
+    ga.append(btn('やめる', closeSheet), btn('ここで切る', () => { const c = -(B.min.y + state.cutH); closeSheet(); applyVoxel('底を平らに切る', r0, null, 'remesh', { cutPlane: { n: [0, 1, 0], c } }); }, 'sb primary'));
+    s.append(ga);
+    show(); requestAnimationFrame(fit);
+  });
+  $('scrim').hidden = true; // 設定中も、窓の外で形を回したり拡大したりできるように（閉じるのは「やめる」）
+}
 function addGeo(g, name) {
   const count = state.objects.filter((r) => r.name.startsWith(name)).length;
   const rec = makeRec(g, count ? `${name}${count + 1}` : name, COLORS[state.objects.length % COLORS.length]);
@@ -2923,6 +3019,185 @@ function openObjectSheet(r) {
     const p = document.createElement('p'); p.className = 'info'; p.textContent = `${r.sm.nT.toLocaleString()} 面　${r.sm.nV.toLocaleString()} 頂点`; s.append(p);
   });
 }
+// ---------- 変形（ZBrushの Deformation のように、形全体をスライダーでまとめて変える）。動かすとその場で形が変わり、「決定」で確定 ----------
+function openDeformSheet(r) {
+  const sm = r.sm, nV = sm.nV, before = sm.beginEdit(), P0 = before.pos, N0 = sm.nrm.slice(0, nV * 3);
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let v = 0; v < nV; v++) for (let k = 0; k < 3; k++) { const x = P0[v * 3 + k]; if (x < mn[k]) mn[k] = x; if (x > mx[k]) mx[k] = x; }
+  const C = [0, 1, 2].map((k) => (mn[k] + mx[k]) / 2), Lx = [0, 1, 2].map((k) => Math.max(1e-6, mx[k] - mn[k])), diag = Math.hypot(...Lx);
+  let rAvg = 0; for (let v = 0; v < nV; v++) rAvg += Math.hypot(P0[v * 3] - C[0], P0[v * 3 + 1] - C[1], P0[v * 3 + 2] - C[2]); rAvg /= Math.max(1, nV);
+  const gd = new V3(0, -1, 0).transformDirection(invWorld(r)); const G = [gd.x, gd.y, gd.z]; // 重力：画面の世界の「下」を、形の中の向きに直したもの
+  const D = { inflate: 0, sph: 0, flat: 0, flatAx: 1, taper: 0, taperAx: 1, twist: 0, twistAx: 1, bend: 0, bendAx: 1, bendDir: 0, grav: 0, noise: 0, noiseSc: 40, bumpN: 0, bumpSz: 8, bumpVar: 40, bumpH: 60, bumpShape: 0, bumpSeed: 1, bumpMode: 1, bumpGap: 20, bumpMix: 0, bumpCap: 200 };
+  let bumpInfo = null; // 「まんべんなく」で全部置けなかったときに知らせる所
+  // ---- ぼこぼこ：表面に粒（球・トゲ・三角すい・四角すい）を散らす。今ある面を押し出して作る ----
+  const nT0 = sm.nT, IX = sm.idx, triCum = new Float64Array(nT0); let aSum = 0;
+  for (let t = 0; t < nT0; t++) { // 面積に比例して三角形を選ぶ（表面にむらなく散らすため）
+    const a = IX[t * 3] * 3, b = IX[t * 3 + 1] * 3, c = IX[t * 3 + 2] * 3;
+    if (a !== b && b !== c && a !== c) { const ux = P0[b] - P0[a], uy = P0[b + 1] - P0[a + 1], uz = P0[b + 2] - P0[a + 2], wx = P0[c] - P0[a], wy = P0[c + 1] - P0[a + 1], wz = P0[c + 2] - P0[a + 2]; aSum += 0.5 * Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx); }
+    triCum[t] = aSum;
+  }
+  let bumpCache = { key: '', list: [] };
+  function bumpList() {
+    const key = [D.bumpN, D.bumpSz, D.bumpVar, D.bumpSeed, D.bumpMode, D.bumpGap].join(',');
+    if (bumpCache.key === key) return bumpCache.list;
+    let sd = (D.bumpSeed * 2654435761) >>> 0; const rnd = () => { sd = (sd + 0x6d2b79f5) >>> 0; let t = sd; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const R0 = (D.bumpSz / 100) * diag * 0.25, list = [];
+    const pick = () => { // 表面の1点（面積に比例して三角形を選び、その中の1点）と、その向き
+      const x = rnd() * aSum; let lo = 0, hi = nT0 - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (triCum[m] < x) lo = m + 1; else hi = m; }
+      let u = rnd(), w = rnd(); if (u + w > 1) { u = 1 - u; w = 1 - w; }
+      const a = IX[lo * 3] * 3, b = IX[lo * 3 + 1] * 3, c = IX[lo * 3 + 2] * 3;
+      const cp = [0, 1, 2].map((k) => P0[a + k] + (P0[b + k] - P0[a + k]) * u + (P0[c + k] - P0[a + k]) * w);
+      const n = new V3(N0[a] + N0[b] + N0[c], N0[a + 1] + N0[b + 1] + N0[c + 1], N0[a + 2] + N0[b + 2] + N0[c + 2]); if (n.lengthSq() < 1e-12) n.set(0, 1, 0); n.normalize();
+      return { c: cp, n };
+    };
+    const mk1 = (pt, r) => { const n = pt.n, e1 = Math.abs(n.x) > 0.8 ? new V3(0, 1, 0) : new V3(1, 0, 0); e1.addScaledVector(n, -e1.dot(n)).normalize(); return { c: pt.c, n, r, e1, e2: new V3().crossVectors(n, e1), rot: rnd() * Math.PI * 2, vs: [], ts: [], as: [] }; };
+    const radius = () => R0 * Math.max(0.15, 1 + (D.bumpVar / 100) * (rnd() * 2 - 1) * 0.8);
+    if (R0 > 0 && aSum > 0 && D.bumpN > 0) {
+      if (D.bumpMode === 0) { for (let i = 0; i < D.bumpN; i++) { const pt = pick(); list.push(mk1(pt, radius())); } } // ランダム
+      else { // まんべんなく：候補の点をたくさん打ち、すでに置いた粒からいちばん離れた点を順に選ぶ（すき間より近くなったら、そこで止める）
+        const M = Math.min(8000, Math.max(600, D.bumpN * 16)), cand = []; for (let k = 0; k < M; k++) cand.push(pick());
+        const md = new Float64Array(M).fill(Infinity), gap = 1 + D.bumpGap / 100; let next = 0;
+        for (let i = 0; i < D.bumpN; i++) {
+          const r = radius();
+          if (i > 0) { let best = -1, bv = -Infinity; for (let k = 0; k < M; k++) if (md[k] > bv) { bv = md[k]; best = k; } if (best < 0 || bv < r * gap) break; next = best; }
+          const pt = cand[next], b = mk1(pt, r); list.push(b); md[next] = -Infinity;
+          for (let k = 0; k < M; k++) { if (md[k] === -Infinity) continue; const q = cand[k].c, d = Math.hypot(q[0] - pt.c[0], q[1] - pt.c[1], q[2] - pt.c[2]) - r; if (d < md[k]) md[k] = d; }
+        }
+      }
+    }
+    if (list.length) { // 粒の近くの点だけを調べる（格子に分けておく）
+      const cell = Math.max(1e-6, Math.max(...list.map((b) => b.r))), grid = new Map(), kf = (x, y, z) => x * 73856093 ^ y * 19349663 ^ z * 83492791;
+      for (let v = 0; v < nV; v++) { const k = kf(Math.floor(P0[v * 3] / cell), Math.floor(P0[v * 3 + 1] / cell), Math.floor(P0[v * 3 + 2] / cell)); let g = grid.get(k); if (!g) grid.set(k, (g = [])); g.push(v); }
+      for (const b of list) {
+        const cx = Math.floor(b.c[0] / cell), cy = Math.floor(b.c[1] / cell), cz = Math.floor(b.c[2] / cell), seen = new Set();
+        for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++) for (let iz = -1; iz <= 1; iz++) {
+          const g = grid.get(kf(cx + ix, cy + iy, cz + iz)); if (!g) continue;
+          for (const v of g) {
+            if (seen.has(v)) continue; seen.add(v);
+            const dx = P0[v * 3] - b.c[0], dy = P0[v * 3 + 1] - b.c[1], dz = P0[v * 3 + 2] - b.c[2], dn = dx * b.n.x + dy * b.n.y + dz * b.n.z;
+            if (Math.abs(dn) > b.r * 0.9) continue; // 薄い所の裏側には付けない
+            const ux = dx - b.n.x * dn, uy = dy - b.n.y * dn, uz = dz - b.n.z * dn, dp = Math.hypot(ux, uy, uz); if (dp >= b.r) continue;
+            b.vs.push(v); b.ts.push(dp / b.r); b.as.push(Math.atan2(ux * b.e2.x + uy * b.e2.y + uz * b.e2.z, ux * b.e1.x + uy * b.e1.y + uz * b.e1.z) - b.rot);
+          }
+        }
+      }
+    }
+    bumpCache = { key, list }; return list;
+  }
+  // 粒の断面：t＝中心からの距離（0〜1）、a＝向き。球＝丸く、トゲ＝円すい、三角・四角＝角すい
+  const bumpProf = (t, a) => {
+    if (D.bumpShape === 0) return Math.sqrt(Math.max(0, 1 - t * t));
+    if (D.bumpShape === 1) return Math.max(0, 1 - t);
+    const n = D.bumpShape === 2 ? 3 : 4, seg = (2 * Math.PI) / n, aa = ((a % seg) + seg) % seg - seg / 2;
+    return Math.max(0, 1 - t / (Math.cos(Math.PI / n) / Math.cos(aa)));
+  };
+  let done = false, pend = false;
+  // でこぼこ用：格子の点ごとに決まった乱数を、なめらかにつないだ値（-1〜1）
+  const hsh = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) & 0xffff) / 32767.5 - 1; };
+  const vnoise = (x, y, z) => {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi;
+    const u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy), t = fz * fz * (3 - 2 * fz); const L = (a, b, s) => a + (b - a) * s;
+    return L(L(L(hsh(xi, yi, zi), hsh(xi + 1, yi, zi), u), L(hsh(xi, yi + 1, zi), hsh(xi + 1, yi + 1, zi), u), w), L(L(hsh(xi, yi, zi + 1), hsh(xi + 1, yi, zi + 1), u), L(hsh(xi, yi + 1, zi + 1), hsh(xi + 1, yi + 1, zi + 1), u), w), t);
+  };
+  function compute() {
+    const p = sm.pos, mk = sm.mask, q = [0, 0, 0];
+    const deg = Math.PI / 180, inf = (D.inflate / 100) * diag * 0.06, sph = D.sph / 100, fl = D.flat / 100, tp = D.taper / 100, tw = D.twist * deg, bd = D.bend * deg, gr = (D.grav / 100) * diag * 0.3;
+    const nA = (D.noise / 100) * diag * 0.03, nF = 1 / (diag * (0.5 - 0.48 * (D.noiseSc / 100)));
+    let hMax = 1e-6; if (gr) for (let v = 0; v < nV; v++) { const i = v * 3, dx = P0[i] - C[0], dy = P0[i + 1] - C[1], dz = P0[i + 2] - C[2], dg = dx * G[0] + dy * G[1] + dz * G[2]; hMax = Math.max(hMax, Math.hypot(dx - G[0] * dg, dy - G[1] * dg, dz - G[2] * dg)); }
+    let bmpD = null, bmpI = null, bmpL = null, bmpS = null;
+    if (D.bumpN > 0 && D.bumpH !== 0) { // 粒ごとの押し出し量。重なった所は高い方（くぼみなら深い方）を使う
+      bmpL = bumpList(); if (bumpInfo) bumpInfo.textContent = bmpL.length < D.bumpN ? `すき間を保てるのは ${bmpL.length} 個までなので、${bmpL.length} 個置きました（もっと置くなら「すき間」か「粒の大きさ」を小さく）` : ''; bmpD = new Float32Array(nV); bmpI = new Int32Array(nV).fill(-1); const up = D.bumpH > 0;
+      if (D.bumpMix === 1) { // 足し合わせ：重なった所は高さを足す。上限に近づくほどゆるやかに止める
+        bmpS = new Float32Array(nV * 3); let hMx = 0;
+        bmpL.forEach((b) => { const H = (D.bumpH / 100) * b.r * (D.bumpShape === 0 ? 1 : 2); hMx = Math.max(hMx, Math.abs(H)); for (let j = 0; j < b.vs.length; j++) { const val = H * bumpProf(b.ts[j], b.as[j]), o = b.vs[j] * 3; bmpS[o] += b.n.x * val; bmpS[o + 1] += b.n.y * val; bmpS[o + 2] += b.n.z * val; } });
+        const cap = Math.max(1e-9, hMx * (D.bumpCap / 100));
+        for (let o = 0; o < nV * 3; o += 3) { const l = Math.hypot(bmpS[o], bmpS[o + 1], bmpS[o + 2]); if (l > 1e-12) { const f = (cap * Math.tanh(l / cap)) / l; bmpS[o] *= f; bmpS[o + 1] *= f; bmpS[o + 2] *= f; } }
+      } else bmpL.forEach((b, k) => { const H = (D.bumpH / 100) * b.r * (D.bumpShape === 0 ? 1 : 2); for (let j = 0; j < b.vs.length; j++) { const v = b.vs[j], val = H * bumpProf(b.ts[j], b.as[j]); if (up ? val > bmpD[v] : val < bmpD[v]) { bmpD[v] = val; bmpI[v] = k; } } });
+    }
+    for (let v = 0; v < nV; v++) {
+      const i = v * 3; q[0] = P0[i]; q[1] = P0[i + 1]; q[2] = P0[i + 2];
+      if (bmpS) { q[0] += bmpS[i]; q[1] += bmpS[i + 1]; q[2] += bmpS[i + 2]; } else if (bmpI && bmpI[v] >= 0) { const n = bmpL[bmpI[v]].n; q[0] += n.x * bmpD[v]; q[1] += n.y * bmpD[v]; q[2] += n.z * bmpD[v]; }
+      if (nA) { const s = vnoise(q[0] * nF, q[1] * nF, q[2] * nF) * 0.7 + vnoise(q[0] * nF * 2.3 + 17, q[1] * nF * 2.3 + 5, q[2] * nF * 2.3 + 11) * 0.3; for (let k = 0; k < 3; k++) q[k] += N0[i + k] * s * nA; }
+      if (inf) for (let k = 0; k < 3; k++) q[k] += N0[i + k] * inf;
+      if (sph) { const dx = q[0] - C[0], dy = q[1] - C[1], dz = q[2] - C[2], l = Math.hypot(dx, dy, dz) || 1, f = rAvg / l; q[0] += (C[0] + dx * f - q[0]) * sph; q[1] += (C[1] + dy * f - q[1]) * sph; q[2] += (C[2] + dz * f - q[2]) * sph; }
+      if (fl) { const a = D.flatAx; q[a] = C[a] + (q[a] - C[a]) * (1 - fl); }
+      if (tp) { const a = D.taperAx, b1 = (a + 1) % 3, b2 = (a + 2) % 3, s = (q[a] - C[a]) / (Lx[a] / 2), k = Math.max(0, 1 + tp * s); q[b1] = C[b1] + (q[b1] - C[b1]) * k; q[b2] = C[b2] + (q[b2] - C[b2]) * k; }
+      if (tw) { const a = D.twistAx, b1 = (a + 1) % 3, b2 = (a + 2) % 3, an = (tw * (q[a] - C[a])) / Lx[a], cs = Math.cos(an), sn = Math.sin(an), x = q[b1] - C[b1], y = q[b2] - C[b2]; q[b1] = C[b1] + x * cs - y * sn; q[b2] = C[b2] + x * sn + y * cs; }
+      if (Math.abs(bd) > 1e-4) { const a = D.bendAx, b = [(a + 1) % 3, (a + 2) % 3][D.bendDir], R = Lx[a] / bd, s = q[a] - C[a], u = q[b] - C[b], ph = s / R; q[a] = C[a] + (R - u) * Math.sin(ph); q[b] = C[b] + R - (R - u) * Math.cos(ph); }
+      if (gr) { const dx = q[0] - C[0], dy = q[1] - C[1], dz = q[2] - C[2], dg = dx * G[0] + dy * G[1] + dz * G[2], h = Math.hypot(dx - G[0] * dg, dy - G[1] * dg, dz - G[2] * dg) / hMax, d = gr * h * h; for (let k = 0; k < 3; k++) q[k] += G[k] * d; }
+      const w = 1 - mk[v]; for (let k = 0; k < 3; k++) p[i + k] = P0[i + k] + (q[k] - P0[i + k]) * w;
+    }
+    sm.computeAllNormals(); sm.upload(false); sm.bvhDirty = true; sm.hash = null; needRender();
+  }
+  const upd = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; if (!done) compute(); }); };
+  const restore = () => { sm.pos.set(P0); sm.computeAllNormals(); sm.upload(false); sm.bvhDirty = true; sm.hash = null; needRender(); };
+  openSheet('変形：' + r.name, (s) => {
+    s.classList.add('spiral'); window.__spiralOn = true; // 設定中は、形の上を触っても彫らない（回すだけ）
+    function lay() { // 窓に隠れていない所の真ん中に形が来るよう、画面をずらす（横長の画面は窓が左、縦長は下）
+      window.__viewUp = 0; window.__viewDX = 0;
+      const vr = view.getBoundingClientRect(), sr = s.getBoundingClientRect();
+      if (sr.width < vr.width * 0.7) window.__viewDX = Math.max(0, sr.right - vr.left - 60) / 2; else window.__viewUp = Math.max(0, vr.bottom - sr.top) / 2 / Math.max(1, vr.height);
+      resize(); needRender();
+    }
+    window.addEventListener('resize', lay);
+    window.__shClose = () => { window.removeEventListener('resize', lay); window.__spiralOn = false; s.classList.remove('spiral', 'peek'); if (!done) { done = true; restore(); } window.__viewUp = 0; window.__viewDX = 0; resize(); needRender(); };
+    s.append(note('スライダーを動かすと、形がその場で変わります。マスクした所は動きません。窓の外をなぞると形を回して見られます。'));
+    const AX = ['X', 'Y', 'Z'], AXC = ['ax-x', 'ax-y', 'ax-z'];
+    const axSel = (key, onChange) => { const g = document.createElement('span'); g.className = 'dfax'; const bs = AX.map((n, k) => { const b = document.createElement('button'); b.textContent = n; b.className = AXC[k]; b.setAttribute('aria-label', n + '軸'); b.onclick = () => { D[key] = k; paint(); onChange?.(); upd(); }; g.append(b); return b; }); const paint = () => bs.forEach((b, k) => b.setAttribute('aria-pressed', D[key] === k)); paint(); g._paint = paint; return g; };
+    const rows = [];
+    const row = (label, key, min, max, step, unit, extra) => {
+      const el = div('dfrow'); const lb = document.createElement('label'); lb.textContent = label; const box = document.createElement('span'); box.className = 'dfx'; if (extra) box.append(extra);
+      const inp = document.createElement('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.setAttribute('aria-label', label); const out = document.createElement('output');
+      const show = () => (out.textContent = D[key] + unit); const set = () => { inp.value = D[key]; show(); };
+      inp.oninput = () => { D[key] = +inp.value; show(); upd(); };
+      inp.addEventListener('pointerdown', () => { el.classList.add('act'); s.classList.add('peek'); const end = () => { el.classList.remove('act'); s.classList.remove('peek'); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); }; window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); });
+      inp.ondblclick = () => { D[key] = 0; set(); upd(); }; // ダブルクリック（ダブルタップ）で0に
+      el.append(lb, box, inp, out); set(); rows.push({ set, extra }); return el;
+    };
+    // 曲げる向き：選んだ軸以外の2つのどちらへ曲げるか
+    const bendDir = document.createElement('span'); bendDir.className = 'dfax';
+    const paintBendDir = () => { bendDir.innerHTML = ''; const a = D.bendAx; [(a + 1) % 3, (a + 2) % 3].forEach((k, j) => { const b = document.createElement('button'); b.textContent = '→' + AX[k]; b.className = AXC[k]; b.setAttribute('aria-label', AX[k] + '軸の方へ曲げる'); b.setAttribute('aria-pressed', D.bendDir === j); b.onclick = () => { D.bendDir = j; paintBendDir(); upd(); }; bendDir.append(b); }); };
+    const bendAx = axSel('bendAx', paintBendDir); paintBendDir(); const bendBox = document.createElement('span'); bendBox.className = 'dfax2'; bendBox.append(bendAx, bendDir);
+    s.append(
+      row('膨らませる', 'inflate', -100, 100, 1, ''),
+      row('丸める', 'sph', 0, 100, 1, '%'),
+      row('平らにする', 'flat', 0, 100, 1, '%', axSel('flatAx')),
+      row('先細り', 'taper', -100, 100, 1, '%', axSel('taperAx')),
+      row('ねじる', 'twist', -720, 720, 5, '°', axSel('twistAx')),
+      row('曲げる', 'bend', -180, 180, 1, '°', bendBox),
+      row('重力（垂れる）', 'grav', 0, 100, 1, '%'),
+      row('でこぼこ', 'noise', 0, 100, 1, '%'),
+      row('でこぼこの細かさ', 'noiseSc', 1, 100, 1, ''),
+    );
+    { // ぼこぼこ（表面に粒を付ける）
+      s.append(h3('ぼこぼこ（表面に粒を付ける）'));
+      const el = div('dfrow'), lb = document.createElement('label'); lb.textContent = '粒の形'; const grp = document.createElement('span'); grp.className = 'dfax'; grp.style.gridColumn = '2 / -1';
+      const sbs = ['球', 'トゲ', '三角すい', '四角すい'].map((n, k) => { const b = document.createElement('button'); b.textContent = n; b.style.padding = '0 8px'; b.onclick = () => { D.bumpShape = k; sbs.forEach((x, j) => x.setAttribute('aria-pressed', j === k)); upd(); }; b.setAttribute('aria-pressed', D.bumpShape === k); grp.append(b); return b; });
+      el.append(lb, grp); s.append(el);
+      { const el2 = div('dfrow'), lb2 = document.createElement('label'); lb2.textContent = '並び方'; const g2 = document.createElement('span'); g2.className = 'dfax'; g2.style.gridColumn = '2 / -1';
+        const mbs = ['ランダム', 'まんべんなく'].map((n, k) => { const b = document.createElement('button'); b.textContent = n; b.style.padding = '0 8px'; b.onclick = () => { D.bumpMode = k; mbs.forEach((x, j) => x.setAttribute('aria-pressed', j === k)); upd(); }; b.setAttribute('aria-pressed', D.bumpMode === k); g2.append(b); return b; });
+        el2.append(lb2, g2); s.append(el2); }
+      { const el3 = div('dfrow'), lb3 = document.createElement('label'); lb3.textContent = '重なり方'; const g3 = document.createElement('span'); g3.className = 'dfax'; g3.style.gridColumn = '2 / -1';
+        const xbs = ['高い方', '足し合わせ'].map((n, k) => { const b = document.createElement('button'); b.textContent = n; b.style.padding = '0 8px'; b.onclick = () => { D.bumpMix = k; xbs.forEach((x, j) => x.setAttribute('aria-pressed', j === k)); upd(); }; b.setAttribute('aria-pressed', D.bumpMix === k); g3.append(b); return b; });
+        el3.append(lb3, g3); s.append(el3); }
+      s.append(row('粒の数', 'bumpN', 0, 300, 1, '個'), row('粒の大きさ', 'bumpSz', 1, 30, 0.5, '%'), row('大きさのばらつき', 'bumpVar', 0, 100, 5, '%'), row('粒の高さ', 'bumpH', -100, 100, 5, '%'), row('すき間', 'bumpGap', -90, 200, 5, '%'), row('重なりの上限', 'bumpCap', 100, 500, 10, '%'));
+      bumpInfo = note(''); bumpInfo.style.color = 'var(--accent)'; s.append(bumpInfo);
+      const gb = div('grid'); gb.append(btn('粒の並びを変える', () => { D.bumpSeed++; upd(); })); s.append(gb);
+      s.append(note('「まんべんなく」は、粒どうしの間をなるべくそろえて並べます。「すき間」は、粒と粒の間を最低どれだけ空けるか（粒の大きさに対する割合。0で接するくらい、マイナスにすると重なります）で、「まんべんなく」のときだけ効きます。「重なり方」：高い方＝重なった所は高い粒の形（くっついた感じ）、足し合わせ＝高さを足して盛り上がる（1粒の高さに対して「重なりの上限」まで）。「粒の高さ」をマイナスにすると、くぼみになります。今ある面を押し出して作るので、面が粗いと形がぼやけます。くっきりさせたいときは、先に「細分化」などで面を細かくしてください。'));
+    }
+    s.append(note('X・Y・Zは、その形の向き（レイヤーを回していれば、回した後の向き）です。「先細り」は＋側が太く、−にすると＋側が細くなります。「重力」は画面の下へ、真ん中から離れた所ほど垂れます。スライダーをダブルクリックで0に戻ります。'));
+    const g = div('grid'); g.style.marginTop = '8px';
+    g.append(btn('やめる', closeSheet), btn('全部0に戻す', () => { Object.assign(D, { inflate: 0, sph: 0, flat: 0, taper: 0, twist: 0, bend: 0, grav: 0, noise: 0, bumpN: 0 }); rows.forEach((x) => x.set()); upd(); }),
+      btn('決定', () => {
+        if (pend) compute(); done = true; const d = sm.endEdit(before);
+        if (!d.empty) { pushUndo('変形', diffEntry(r, d)); scheduleSave(); toast('変形しました', 'ok'); }
+        closeSheet();
+      }, 'sb primary'));
+    s.append(g);
+    requestAnimationFrame(lay);
+  });
+  $('scrim').hidden = true; // 窓の外で形を回して見られるように（閉じるのは「やめる」「決定」）
+}
 function duplicate(r, mirror) {
   const d = r.sm.dump();
   if (mirror) { for (let i = 0; i < d.pos.length; i += 3) d.pos[i] = -d.pos[i]; for (let t = 0; t < d.idx.length; t += 3) { const a = d.idx[t + 1]; d.idx[t + 1] = d.idx[t + 2]; d.idx[t + 2] = a; } }
@@ -2985,7 +3260,7 @@ function toggleInvert(k) {
 }
 function paintBrushes() {
   const k = state.brush; const inv = !!(state.invB[k] && INV_NAMES[k]);
-  const smoothOn = k === 'smooth';
+  const smoothOn = k === 'smooth' || !!state.shiftSmooth; // PCで Shift を押している間も「滑らか」と表示
   const tk = smoothOn ? (state.prevBrush || 'grab') : k; // ツールボタンには「滑らか以外」で最後に選んだツールを表示
   const tb = $('toolBtn');
   if (tb) {
@@ -3130,7 +3405,7 @@ function symLabel() {
   const parts = ['左右', '上下', '前後'].filter((_, i) => state.sym[i]); if (state.radial > 1) parts.push(`放射${state.radial}（${AXN[state.radialAx || 'y']}）`);
   return parts.length ? `対称：${parts.join('・')}（${symCount()}か所）` : '対称：なし';
 }
-function paintSym() { const b = $('symBtn'); b.textContent = symLabel(); b.setAttribute('aria-pressed', state.sym.some(Boolean) || state.radial > 1); }
+function paintSym() { const b = $('symBtn'); b.textContent = symLabel(); b.setAttribute('aria-pressed', state.sym.some(Boolean) || state.radial > 1); if (state.active) state.active.symSet = symNow(); }
 const RADIALS = [0, 2, 3, 4, 5, 6, 8, 12];
 function openSymSheet() {
   openSheet('対称', (s) => {
@@ -3157,7 +3432,7 @@ function openSymSheet() {
       mb.forEach((b, i) => b.setAttribute('aria-pressed', state.sym[i]));
       rb.forEach((b, j) => b.setAttribute('aria-pressed', (state.radial || 0) === RADIALS[j]));
       ab.forEach((b, j) => b.setAttribute('aria-pressed', (state.radialAx || 'y') === ['y', 'x', 'z'][j]));
-      paintSym();
+      paintSym(); scheduleSave(); // このレイヤーの対称として保存
     };
     paint();
     const g2 = div('grid'); g2.style.marginTop = '12px';
@@ -3200,6 +3475,7 @@ function meshOp(label, fn, doneWord) {
 }
 function openMeshSheet() {
   openSheet('メッシュ', (s) => {
+    { s.append(h3('変形')); const gd = div('grid'); gd.append(btn('変形<small>膨らませる・丸める・平らにする・先細り・ねじる・曲げる・重力・でこぼこを、スライダーで形全体に（選んでいるレイヤー）</small>', () => { if (!state.active) return toast('変形するレイヤーを選んでください', 'err'); openDeformSheet(state.active); }, 'sb wide')); s.append(gd); }
     s.append(h3('面を張りなおす（ボクセルリメッシュ）'));
     const rr = div('grid');
     for (const [n, v] of [['粗い', 64], ['普通', 96], ['細かい', 128], ['とても細かい', 160]]) { const b = btn(n, () => { state.voxRes = v; rr.querySelectorAll('.sb').forEach((x) => x.setAttribute('aria-pressed', x === b)); }); b.setAttribute('aria-pressed', state.voxRes === v); rr.append(b); }
@@ -3237,9 +3513,8 @@ function openMeshSheet() {
     s.append(g);
     s.append(h3('3Dプリント用'));
     const r0 = state.active;
-    s.append(rangeRow('cutIn', '底を切る高さ', 0.5, 30, 0.5, state.cutH, (v) => (state.cutH = v), 'mm'));
     const gp = div('grid');
-    gp.append(btn('底を平らに切る', () => { closeSheet(); if (!r0) return; const b = worldBox(r0); applyVoxel('底を平らに切る', r0, null, 'remesh', { cutPlane: { n: [0, 1, 0], c: -(b.min.y + state.cutH) } }); }));
+    gp.append(btn('底を平らに切る<small>切る高さを見ながら決めます</small>', () => { closeSheet(); openCutSheet(r0); }));
     gp.append(btn('平面で切る（トリム）', () => { closeSheet(); startTrim(); }));
     s.append(gp);
     s.append(rangeRow('holIn', '中空の肉厚', 0.8, 10, 0.2, state.wall, (v) => (state.wall = v), 'mm'));
@@ -3707,12 +3982,12 @@ function onDown(e) {
     if (placing.on) { if (hitRec(state.active, e)) { placing.drag = true; controls.enableRotate = false; try { canvas.setPointerCapture(e.pointerId); } catch {} showTextPreview(e); } return; }
     if (pivotPick.on) return;
     if (state.penOnly && e.pointerType !== 'pen' && e.pointerType !== 'mouse') { if (state.active && hitRec(state.active, e)) hintOnce('pen', 'ペン専用がオンなので、指では彫れません（左下の「ペン専用」で切り替え）'); return; } // 指は視点の操作だけ
-    if (state.brush === 'trim' && !state.holdSmooth) {
+    if (state.brush === 'trim' && !state.holdSmooth && !e.shiftKey) {
       if (!state.active) { toast('切るレイヤーを選んでください', 'err'); return; }
       gesture.trimline = true; controls.enableRotate = false; try { canvas.setPointerCapture(e.pointerId); } catch {}
       lineTrim.a = [e.clientX, e.clientY]; lineTrim.b = [e.clientX, e.clientY]; drawTrimLine(); return;
     }
-    if ((state.brush === 'lasso' || state.brush === 'lassocut') && state.active && !state.holdSmooth) {
+    if ((state.brush === 'lasso' || state.brush === 'lassocut') && state.active && !state.holdSmooth && !e.shiftKey) { // Shift を押していれば、投げ縄ではなく滑らか
       gesture.lasso = true; gesture.lcut = state.brush === 'lassocut'; controls.enableRotate = false; try { canvas.setPointerCapture(e.pointerId); } catch {}
       lasso.pts = [[e.clientX, e.clientY]]; lasso.inv = brushParams(e).inv; lasso.cut = gesture.lcut; drawLasso(); return;
     }
@@ -3732,11 +4007,13 @@ function onDown(e) {
     if (gesture?.trimline) { gesture.trimline = false; lineTrim.a = null; drawTrimLine(); }
     if (gesture?.outline) { gesture.outline = false; lasso.pts = []; drawLasso(); }
     controls.enableRotate = true; $('ring').hidden = true; ringCancel();
+    if (state.tf && e.pointerType === 'touch') tf2Start(); // 移動モード：2本指で形そのものを動かす
   }
 }
 function onMove(e) {
   const p = pointers.get(e.pointerId);
   if (p) { p.x = e.clientX; p.y = e.clientY; if (Math.hypot(p.x - p.x0, p.y - p.y0) > 8 && gesture) gesture.moved = true; }
+  if (tf2 && pointers.size === 2) { tf2Move(); return; }
   if (tfDrag && pointers.size === 1) { tfDragMove(e); return; }
   if (placing.on && (placing.drag || ((e.pointerType === 'mouse' || e.pointerType === 'pen') && !placing.pending)) && pointers.size <= 1) { showTextPreview(e); if (placing.drag) return; }
   if (gesture?.outline && pointers.size === 1) {
@@ -3756,6 +4033,7 @@ function onMove(e) {
 function onUp(e) {
   const had = pointers.has(e.pointerId); pointers.delete(e.pointerId);
   if (!had) return;
+  if (tf2 && tf2.ids.includes(e.pointerId)) tf2End();
   if (pointers.size === 0) {
     const g = gesture; gesture = null;
     if (tfDrag) { const started = tfDrag.started; tfDragEnd(false); if (started) return; }
@@ -3796,6 +4074,174 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'f' || e.key === 'F') fitView();
   if (e.key === 'Escape') closeSheet();
 });
+
+// ---------- PCのマウス操作：視点の回転・移動・拡大縮小を、ボタン・キー・速さまで細かく決める（PC＝マウスが主な入力の端末だけ） ----------
+// 指の操作（スマホ・タブレット）は今まで通り。マウスとペンタブレットだけ、この設定で動かす
+const IS_PC = (() => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch { return false; } })();
+const NAV_ACTS = { rotate: '回転', pan: '移動（平行移動）', zoom: '拡大縮小' };
+const NAV_BTN = [['0', '左ボタン'], ['2', '右ボタン'], ['1', '中ボタン'], ['-1', '使わない']];
+const NAV_MOD = [['', 'キーなし'], ['alt', 'Alt'], ['ctrl', 'Ctrl（Macは⌘も）'], ['shift', 'Shift']];
+// 決まりの並び：[ボタン, 押しておくキー, 1＝形の外だけ]
+const NAV_PRESETS = {
+  app: { name: 'このアプリの標準', desc: '左ドラッグ（形の外）で回転、右ドラッグで移動、中ボタンのドラッグかホイールで拡大縮小。', rules: { rotate: [[0, '', 1], [-1, '', 0]], pan: [[2, '', 0], [-1, '', 0]], zoom: [[1, '', 0], [-1, '', 0]] }, altRelease: false, shiftSnap: false, clickPivot: false },
+  zbrush: { name: 'ZBrush風', desc: '右ドラッグで回転（形の上でも）、Alt＋右ドラッグで移動、Ctrl＋右ドラッグで拡大縮小。昔ながらの、形の外を左ドラッグで回転・Alt＋左ドラッグで移動（途中でAltを離すと拡大縮小）も使えます。回している途中でShiftを押すと正面・横・上などにそろい、押した所を中心に回ります。', rules: { rotate: [[0, '', 1], [2, '', 0]], pan: [[0, 'alt', 1], [2, 'alt', 0]], zoom: [[2, 'ctrl', 0], [-1, '', 0]] }, altRelease: true, shiftSnap: true, clickPivot: true },
+  nomad: { name: 'Nomad Sculpt風', desc: '形の外を左ドラッグか右ドラッグで回転、Alt＋左ドラッグで移動（途中でAltを離すと拡大縮小）、Ctrl＋右ドラッグかホイールで拡大縮小。', rules: { rotate: [[0, '', 1], [2, '', 1]], pan: [[0, 'alt', 1], [-1, '', 0]], zoom: [[2, 'ctrl', 1], [-1, '', 0]] }, altRelease: true, shiftSnap: false, clickPivot: false },
+};
+const NAV_DEF = { preset: 'app', rules: null, rotSpd: 100, panSpd: 100, zoomSpd: 100, wheelSpd: 100, wheelInv: false, zoomInv: false, rotInvX: false, rotInvY: false, toCursor: true, altRelease: false, shiftSnap: false, clickPivot: false };
+const nav = { ...NAV_DEF };
+function navApplyPreset(k) { const p = NAV_PRESETS[k]; nav.preset = k; nav.rules = JSON.parse(JSON.stringify(p.rules)); nav.altRelease = p.altRelease; nav.shiftSnap = p.shiftSnap; nav.clickPivot = p.clickPivot; navSave(); }
+function navSave() { try { localStorage.setItem('nendo-nav', JSON.stringify(nav)); } catch {} }
+try { const v = JSON.parse(localStorage.getItem('nendo-nav') || 'null'); if (v && typeof v === 'object') for (const k of Object.keys(NAV_DEF)) if (k !== 'rules' && typeof v[k] === typeof NAV_DEF[k]) nav[k] = v[k]; if (v && v.rules && ['rotate', 'pan', 'zoom'].every((a) => Array.isArray(v.rules[a]) && v.rules[a].length === 2)) nav.rules = v.rules; } catch {}
+if (!nav.rules) { const p = NAV_PRESETS[NAV_PRESETS[nav.preset] ? nav.preset : 'app']; nav.rules = JSON.parse(JSON.stringify(p.rules)); nav.altRelease = p.altRelease; nav.shiftSnap = p.shiftSnap; nav.clickPivot = p.clickPivot; }
+const navName = () => (NAV_PRESETS[nav.preset] ? NAV_PRESETS[nav.preset].name : 'カスタム');
+if (IS_PC) controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: null }; // マウスは、下の仕組みだけで動かす（指は今まで通り OrbitControls）
+// 押したボタンとキーに合う決まりを探す（キー付きの決まりを優先）。Shift は「キーなし」の回転と一緒に使える（向きをそろえるため）
+function navFind(e, onActive) {
+  const m = { alt: e.altKey, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }; let best = null;
+  for (const act of ['rotate', 'pan', 'zoom']) for (const [b, mod, bg] of nav.rules[act]) {
+    if (b !== e.button || b < 0) continue; if (bg && onActive) continue;
+    if (mod ? !m[mod] : m.alt || m.ctrl) continue;
+    const sc = mod ? 2 : 1; if (!best || sc > best.sc) best = { act, mod, sc };
+  }
+  return best;
+}
+const navDrag = { on: false };
+canvas.addEventListener('mousedown', (e) => { if (IS_PC && e.button === 1) e.preventDefault(); }); // 中ボタンの自動スクロールを出さない
+// 彫る・投げ縄などの処理（onDown）が先に動き、それが使わなかったときだけ視点を動かす
+canvas.addEventListener('pointerdown', (e) => {
+  if (!IS_PC || (e.pointerType !== 'mouse' && e.pointerType !== 'pen') || navDrag.on || pointers.size > 1) return;
+  const claimed = !!(sculpt.stroke || sculpt.move || gesture?.lasso || gesture?.trimline || gesture?.outline || tfDrag || placing.drag || gizmo.dragging || (state.tf && gizmo.axis) || !controls.enableRotate || !controls.enabled);
+  if (claimed && e.button === 0) return;
+  const onActive = !window.__spiralOn && !!(state.active && state.active.mesh.visible && hitRec(state.active, e)); // 設定の窓を出している間は、形の上でも視点を動かせる
+  const f = navFind(e, onActive); if (!f) return;
+  e.preventDefault();
+  Object.assign(navDrag, { on: true, id: e.pointerId, act: f.act, mod: f.mod, x: e.clientX, y: e.clientY, moved: 0, free: null, pivot: null, at: null });
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  if (nav.clickPivot && f.act === 'rotate') { const r = pickAnyRec(e), h = r && hitRec(r, e); if (h) navDrag.pivot = h.point.clone().applyMatrix4(r.mesh.matrixWorld); }
+  if (nav.toCursor) navDrag.at = planePoint(e, controls.target);
+  $('ring').hidden = true; ringCancel(); cursor3d.n = 0; syncCursor3d();
+});
+window.addEventListener('pointermove', (e) => {
+  if (!navDrag.on || e.pointerId !== navDrag.id) return;
+  e.stopImmediatePropagation(); // 視点を動かしている間は、ブラシの丸などを出さない
+  const dx = e.clientX - navDrag.x, dy = e.clientY - navDrag.y; navDrag.x = e.clientX; navDrag.y = e.clientY;
+  navDrag.moved += Math.abs(dx) + Math.abs(dy); if (navDrag.moved > 4 && gesture) gesture.moved = true;
+  if (nav.altRelease && navDrag.act === 'pan' && navDrag.mod === 'alt' && !e.altKey) navDrag.act = 'zoom'; // ZBrush流：Altで移動中にAltを離すと拡大縮小
+  if (navDrag.act === 'rotate') navRotate(dx, dy, nav.shiftSnap && e.shiftKey);
+  else if (navDrag.act === 'pan') navPan(dx, dy);
+  else navZoomBy(Math.exp((nav.zoomInv ? -dy : dy) * 0.006 * (nav.zoomSpd / 100)), navDrag.at);
+  needRender();
+}, true);
+const navEnd = (e) => { if (!navDrag.on || (e && e.pointerId !== undefined && e.pointerId !== navDrag.id)) return; navDrag.on = false; try { canvas.releasePointerCapture(navDrag.id); } catch {} needRender(); };
+window.addEventListener('pointerup', navEnd, true); window.addEventListener('pointercancel', navEnd, true); window.addEventListener('blur', () => navEnd());
+// Alt だけを押したときにブラウザのメニューへ移らないように
+window.addEventListener('keydown', (e) => { if (IS_PC && e.key === 'Alt' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) e.preventDefault(); });
+window.addEventListener('keyup', (e) => { if (IS_PC && e.key === 'Alt') e.preventDefault(); });
+// PC：Shift を押している間は「滑らか」になる。下のボタンとブラシの丸も、押した時点で滑らかの見た目に切り替える
+let navHover = null; canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') navHover = { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType, pressure: 0.5 }; }, { passive: true });
+function setShiftSmooth(on) { if (!IS_PC || !!state.shiftSmooth === on) return; state.shiftSmooth = on; paintBrushes(); if (navHover && !sculpt.stroke && !navDrag.on) ringAt({ ...navHover, shiftKey: on }, 'hover'); }
+window.addEventListener('keydown', (e) => { if (e.key === 'Shift' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) setShiftSmooth(true); });
+window.addEventListener('keyup', (e) => { if (e.key === 'Shift') setShiftSmooth(false); });
+window.addEventListener('blur', () => setShiftSmooth(false));
+// ホイール：速さ・向き・マウスの位置へ寄るかを設定どおりに（OrbitControls のホイールは使わない）
+window.addEventListener('wheel', (e) => {
+  if (!IS_PC || e.target !== canvas) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  let d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); if (nav.wheelInv) d = -d;
+  navZoomBy(Math.exp(THREE.MathUtils.clamp(d, -240, 240) * 0.0015 * (nav.wheelSpd / 100)), nav.toCursor ? planePoint(e, controls.target) : null);
+  if (controls.autoRotate) setTurn(false); needRender();
+}, { capture: true, passive: false });
+const _nY = new V3(0, 1, 0), _nq1 = new THREE.Quaternion(), _nq2 = new THREE.Quaternion();
+// 回転：左右＝縦の軸のまわり、上下＝真上・真下の手前で止まる（今までと同じ回り方）。中心は「回転の中心」か、押した所
+function navRotate(dx, dy, snap) {
+  const k = ((2 * Math.PI) / Math.max(1, canvas.clientHeight)) * 0.9 * (nav.rotSpd / 100);
+  const dT = -(nav.rotInvX ? -dx : dx) * k, dP = -(nav.rotInvY ? -dy : dy) * k;
+  const t = controls.target, off = camera.position.clone().sub(t), dist = off.length(); if (dist < 1e-9) return;
+  if (snap) { // ZBrush流：Shift を押している間は、いちばん近い真正面・真横・真上などにそろえる
+    if (!navDrag.free) navDrag.free = off.clone().normalize();
+    const sp = new THREE.Spherical().setFromVector3(navDrag.free); sp.theta += dT; sp.phi = THREE.MathUtils.clamp(sp.phi + dP, 1e-3, Math.PI - 1e-3); navDrag.free.setFromSpherical(sp);
+    let best = null, bd = -2; for (const a of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const v = new V3(...a), d = v.dot(navDrag.free); if (d > bd) { bd = d; best = v; } }
+    if (Math.abs(best.y) > 0.5) best.z += 1e-3; best.normalize(); // 真上・真下は、向きが決まるようにほんの少しだけずらす
+    camera.position.copy(t).addScaledVector(best, dist); controls.update(); return;
+  }
+  navDrag.free = null;
+  const sp = new THREE.Spherical().setFromVector3(off); const phi1 = THREE.MathUtils.clamp(sp.phi + dP, 1e-3, Math.PI - 1e-3);
+  _nq1.setFromAxisAngle(_nY, dT);
+  const nT = off.clone().normalize().applyQuaternion(_nq1); const ax = new V3().crossVectors(_nY, nT); if (ax.lengthSq() < 1e-12) ax.set(1, 0, 0); ax.normalize();
+  _nq2.setFromAxisAngle(ax, phi1 - sp.phi); const q = _nq2.multiply(_nq1);
+  const P = navDrag.pivot || t;
+  const cp = camera.position.clone().sub(P).applyQuaternion(q).add(P), tp = t.clone().sub(P).applyQuaternion(q).add(P);
+  camera.position.copy(cp); t.copy(tp); controls.update();
+}
+function navPan(dx, dy) {
+  const w = worldPerPixel(controls.target) * (nav.panSpd / 100);
+  const r = new V3().setFromMatrixColumn(camera.matrixWorld, 0), u = new V3().setFromMatrixColumn(camera.matrixWorld, 1);
+  const d = r.multiplyScalar(-dx * w).addScaledVector(u, dy * w); camera.position.add(d); controls.target.add(d); controls.update();
+}
+// 拡大縮小：f<1 で寄る。at があれば、その点が画面の同じ所に残るように寄る（マウスの位置へ寄る）
+function navZoomBy(f, at) {
+  const t = controls.target; let ff;
+  if (camera.isOrthographicCamera) { const z0 = camera.zoom; camera.zoom = THREE.MathUtils.clamp(z0 / f, 0.01, 2000); camera.updateProjectionMatrix(); ff = z0 / camera.zoom; }
+  else { const off = camera.position.clone().sub(t), d0 = off.length() || 1, d1 = THREE.MathUtils.clamp(d0 * f, Math.max(controls.minDistance, 0.5), Math.min(controls.maxDistance, 4500)); ff = d1 / d0; camera.position.copy(t).addScaledVector(off, ff); }
+  if (at && Number.isFinite(at.x)) { const s = at.clone().sub(t).multiplyScalar(1 - ff); t.add(s); camera.position.add(s); }
+  controls.update();
+}
+function openNavSheet() {
+  openSheet('マウスの操作（PC）', (s) => {
+    s.append(note('PCでマウス（またはペンタブレット）を使うときの、視点の回転・移動・拡大縮小のしかたを決めます。スマホ・タブレットの指の操作は変わりません。'));
+    s.append(h3('方式'));
+    const gp = div('grid'), pbs = {}; for (const k of Object.keys(NAV_PRESETS)) { pbs[k] = btn(NAV_PRESETS[k].name, () => { navApplyPreset(k); build(); }); gp.append(pbs[k]); }
+    s.append(gp); const desc = note(''); s.append(desc); const box = document.createElement('div'); s.append(box);
+    const changed = () => { nav.preset = 'custom'; navSave(); paint(); };
+    const paint = () => { for (const k in pbs) pbs[k].setAttribute('aria-pressed', nav.preset === k); desc.textContent = NAV_PRESETS[nav.preset] ? NAV_PRESETS[nav.preset].desc : 'カスタム：下で決めた組み合わせで動きます。'; warn.textContent = navWarn(); };
+    const warn = note(''); warn.style.color = 'var(--accent)';
+    const sel = (opts, val, on, label) => { const el = document.createElement('select'); el.setAttribute('aria-label', label); for (const [v, n] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = n; el.append(o); } el.value = String(val); el.onchange = () => on(el.value); return el; };
+    const chk = (key, label, after) => { const c = document.createElement('label'); c.className = 'check'; c.innerHTML = '<input type="checkbox"> '; c.append(label); const i = c.querySelector('input'); i.checked = !!nav[key]; i.onchange = () => { nav[key] = i.checked; if (after) after(); else navSave(); }; return c; };
+    const slider = (key, label) => {
+      const row = div('rowr'); row.innerHTML = '<label></label><input type="range" min="25" max="300" step="5"><output></output>';
+      row.querySelector('label').textContent = label; const i = row.querySelector('input'), o = row.querySelector('output'); i.setAttribute('aria-label', label + 'の速さ');
+      const show = () => (o.textContent = nav[key] + '%'); i.value = nav[key]; show(); i.oninput = () => { nav[key] = +i.value; show(); navSave(); }; return row;
+    };
+    function build() {
+      box.innerHTML = '';
+      for (const act of ['rotate', 'pan', 'zoom']) {
+        box.append(h3(NAV_ACTS[act]));
+        nav.rules[act].forEach((r, i) => {
+          const row = div('navrow'); const lab = document.createElement('span'); lab.textContent = i === 0 ? '1つめ' : '2つめ';
+          const bg = document.createElement('label'); bg.className = 'check'; bg.innerHTML = '<input type="checkbox"> 形の外だけ'; const bi = bg.querySelector('input');
+          const sync = () => { bi.disabled = r[0] < 0 || r[0] === 0; bi.checked = r[0] === 0 ? true : !!r[2]; bg.title = r[0] === 0 ? '左ボタンは、形の上では彫るので、いつも「形の外だけ」です' : ''; };
+          bi.onchange = () => { r[2] = bi.checked ? 1 : 0; changed(); };
+          row.append(lab, sel(NAV_BTN, r[0], (v) => { r[0] = +v; if (r[0] === 0) r[2] = 1; sync(); changed(); }, `${NAV_ACTS[act]}の${lab.textContent}のボタン`), sel(NAV_MOD, r[1], (v) => { r[1] = v; changed(); }, `${NAV_ACTS[act]}の${lab.textContent}のキー`), bg);
+          sync(); box.append(row);
+        });
+        if (act === 'zoom') box.append(note('ホイール（2本指のスクロール）でも拡大縮小できます。'));
+      }
+      box.append(warn);
+      box.append(h3('速さ（100%＝今まで）'), slider('rotSpd', '回転'), slider('panSpd', '移動'), slider('zoomSpd', 'ドラッグの拡大縮小'), slider('wheelSpd', 'ホイール'));
+      box.append(h3('細かい設定'));
+      box.append(chk('toCursor', '拡大縮小は、マウスのある所へ寄る'), chk('wheelInv', 'ホイールの向きを逆にする'), chk('zoomInv', 'ドラッグで拡大縮小する向きを逆にする（ふだんは上へ動かすと寄る）'), chk('rotInvX', '左右の回転を逆にする'), chk('rotInvY', '上下の回転を逆にする'));
+      box.append(chk('clickPivot', '押した所（形の上）を中心に回す', changed), chk('shiftSnap', '回している途中でShiftを押すと、正面・横・上などにそろえる', changed), chk('altRelease', 'Altを押して移動している途中でAltを離すと、拡大縮小に切り替える', changed));
+      const gr = div('grid'); gr.style.marginTop = '8px';
+      gr.append(btn('速さと向きを100%・ふつうに戻す', () => { for (const k of ['rotSpd', 'panSpd', 'zoomSpd', 'wheelSpd', 'wheelInv', 'zoomInv', 'rotInvX', 'rotInvY', 'toCursor']) nav[k] = NAV_DEF[k]; navSave(); build(); }, 'sb wide'));
+      box.append(gr);
+      box.append(note('「形の外だけ」：形の上で押したときは、その操作をしません（左ボタンなら彫る）。Altを押したままドラッグすると、PCによっては画面全体（ウィンドウ）が動くことがあります。そのときは別のキーにしてください。'));
+      paint();
+    }
+    build();
+  });
+}
+// 同じボタンとキーの組み合わせが2つの操作に入っていたら知らせる
+function navWarn() {
+  const seen = new Map(); const out = [];
+  for (const act of ['rotate', 'pan', 'zoom']) for (const [b, m, bg] of nav.rules[act]) {
+    if (b < 0) continue; const key = b + '|' + m; const prev = seen.get(key);
+    if (prev && prev.act !== act && (b !== 0 && prev.bg === !!bg)) out.push(`「${NAV_ACTS[prev.act]}」と「${NAV_ACTS[act]}」が同じ組み合わせです（${NAV_BTN.find((x) => x[0] === String(b))[1]}${m ? '＋' + NAV_MOD.find((x) => x[0] === m)[1] : ''}）。先に書いてある「${NAV_ACTS[prev.act]}」が動きます`);
+    if (prev && prev.act !== act && b === 0) out.push(`「${NAV_ACTS[prev.act]}」と「${NAV_ACTS[act]}」が同じ組み合わせです（左ボタン${m ? '＋' + NAV_MOD.find((x) => x[0] === m)[1] : ''}）。先に書いてある「${NAV_ACTS[prev.act]}」が動きます`);
+    if (!prev) seen.set(key, { act, bg: !!bg });
+  }
+  if (['rotate', 'pan', 'zoom'].some((a) => nav.rules[a].every((r) => r[0] < 0))) out.push('ボタンが1つもない操作があります（拡大縮小はホイールでもできます）');
+  return out.join('\n');
+}
 
 // ---------- view ----------
 function fitView() {
@@ -3853,6 +4299,23 @@ function makeOBJ(parts) {
 }
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+// ZIP の中から、名前が re に合う最初のファイルを取り出す（無圧縮と、ふつうの圧縮に対応）
+async function unzipFirst(buf, re) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let e = buf.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('ZIPファイルを読めませんでした');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const dec = new TextDecoder();
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!re.test(name)) continue;
+    const ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = buf.subarray(ds, ds + csz);
+    if (method === 0) return { name, data };
+    if (method === 8 && window.DecompressionStream) return { name, data: new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) };
+    throw new Error('このZIPの圧縮のしかたには対応していません');
+  }
+  throw new Error('ZIPの中に、開けるファイルが見つかりませんでした');
+}
 function zipStore(files) {
   const enc = new TextEncoder(); const chunks = [], central = []; let off = 0;
   for (const f of files) {
@@ -3872,7 +4335,13 @@ function zipStore(files) {
 }
 async function saveFile(filename, data) {
   let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch { dl = null; }
-  if (dl) { try { await dl.save({ filename, data }); toast('保存しました'); } catch (err) { if (err?.code !== 'declined') toast('保存できませんでした（' + (err?.code || err) + '）', 'err'); } return; }
+  // claude.ai の中では、保存できる種類（拡張子）が決まっている。「.nendo」などは ZIP に入れて保存する（開くときは ZIP のまま選べる）
+  let zipped = false;
+  if (dl && !/\.(gif|png|jpe?g|webp|mp4|webm|txt|json|md|csv|html|svg|pdf|zip)$/i.test(filename)) {
+    const raw = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data.buffer ? data.buffer.slice(data.byteOffset || 0, (data.byteOffset || 0) + data.byteLength) : data);
+    data = zipStore([{ name: filename, data: raw }]); filename += '.zip'; zipped = true;
+  }
+  if (dl) { try { await dl.save({ filename, data }); toast(zipped ? 'ZIPに入れて保存しました（開くときは、ZIPのまま選べます）' : '保存しました'); } catch (err) { if (err?.code !== 'declined') toast('保存できませんでした（' + (err?.code || err) + '）', 'err'); } return; }
   try { const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast(`「${filename}」をダウンロードしました（ブラウザのダウンロード先に入ります）`, 'ok'); }
   catch { toast('この表示では保存できません', 'err'); }
 }
@@ -3884,7 +4353,7 @@ function sceneMeta() {
 }
 function sceneData(metaOnly = false) {
   return { ref: refImg.url ? { url: refImg.url, opacity: refImg.opacity, size: refImg.size, plane: refImg.plane } : null, app: 'nendo-kobo', v: 1, activeIndex: state.objects.indexOf(state.active), camera: { pos: camera.position.toArray(), target: controls.target.toArray(), ortho: !!camera.isOrthographicCamera, orthoH, zoom: camera.zoom },
-    objects: state.objects.map((r) => { const o = { lid: r.id, name: r.name, color: r.color, visible: r.mesh.visible, pos: r.mesh.position.toArray(), q: r.mesh.quaternion.toArray(), scl: r.mesh.scale.toArray() }; if (!metaOnly) { const d = r.sm.dump(); Object.assign(o, { p: d.pos, i: d.idx, m: d.mask, c: d.paint }); } return o; }) };
+    objects: state.objects.map((r) => { const o = { lid: r.id, name: r.name, color: r.color, visible: r.mesh.visible, pos: r.mesh.position.toArray(), q: r.mesh.quaternion.toArray(), scl: r.mesh.scale.toArray(), sym: r === state.active ? symNow() : r.symSet || null }; if (!metaOnly) { const d = r.sm.dump(); Object.assign(o, { p: d.pos, i: d.idx, m: d.mask, c: d.paint }); } return o; }) };
 }
 function loadScene(d) {
   for (const r of state.objects) scene.remove(r.mesh);
@@ -3895,6 +4364,7 @@ function loadScene(d) {
     sm.setBase(o.color); sm.computeAllNormals();
     const mesh = new THREE.Mesh(sm.geo, newMat()); mesh.frustumCulled = false; sm.mesh = mesh;
     const rec = { id: o.lid && !state.objects.some((x) => x.id === o.lid) ? o.lid : state.nextId++, name: o.name, color: o.color, mesh, sm }; mesh.userData.rec = rec;
+    if (o.sym && Array.isArray(o.sym.sym)) rec.symSet = { sym: o.sym.sym.slice(0, 3).map(Boolean), radial: +o.sym.radial || 0, radialAx: o.sym.radialAx || 'y' }; // このレイヤーの対称の設定
     state.nextId = Math.max(state.nextId, rec.id + 1);
     mesh.visible = o.visible; mesh.position.fromArray(o.pos); if (o.q) mesh.quaternion.fromArray(o.q); mesh.scale.fromArray(o.scl); addRec(rec);
   }
@@ -3963,9 +4433,11 @@ $('fileIn').onchange = async () => {
   const f = $('fileIn').files[0]; $('fileIn').value = ''; if (!f) return;
   try {
     if (fileMode === 'image') { const url = await shrinkImage(f); setRefImage(url); toast('下絵を置きました。メニューの「下絵の設定」で調整できます'); return; }
-    if (fileMode === 'json') { const d = await parseWorkBuf(new Uint8Array(await f.arrayBuffer())); await newWork(d, f.name.replace(/\.(nendo|json)$/i, '')); }
+    let fbuf = new Uint8Array(await f.arrayBuffer()), fname = f.name;
+    if (fbuf[0] === 0x50 && fbuf[1] === 0x4b && fileMode !== 'image') { const z = await unzipFirst(fbuf, fileMode === 'json' ? /\.(nendo|json)$/i : /\.stl$/i); fbuf = z.data; fname = z.name.split('/').pop(); } // ZIP に入れた作品・STL もそのまま開ける
+    if (fileMode === 'json') { const d = await parseWorkBuf(fbuf); await newWork(d, fname.replace(/\.(nendo|json)$/i, '')); }
     else {
-      const g = parseSTL(await f.arrayBuffer()); const rec = makeRec(g, f.name.replace(/\.stl$/i, ''), COLORS[state.objects.length % COLORS.length]);
+      const g = parseSTL(fbuf.slice().buffer); const rec = makeRec(g, fname.replace(/\.stl$/i, ''), COLORS[state.objects.length % COLORS.length]);
       if (rec.sm.nT > 400000) toast('面がとても多いので重くなるかもしれません', 'err');
       listOp('STLを読み込む', () => { addRec(rec); setActive(rec); }); fitView();
     }
@@ -3975,7 +4447,7 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   const g = div('grid');
   const vis = state.objects.filter((r) => r.mesh.visible).length;
   const ex = (kind) => { closeSheet(); exportWithCheck(kind); };
-  g.append(btn(`作品一覧<small>今は「${(curWork()?.name || '').replace(/[<>&"]/g, '')}」。ほかの作品を開く・新しく作る</small>`, () => { closeSheet(); openWorksSheet(); }, 'sb wide primary'));
+  g.append(btn(`作品一覧・新しく作る<small>今は「${(curWork()?.name || '').replace(/[<>&"]/g, '')}」。ほかの作品を開く・新しく作る</small>`, () => { closeSheet(); openWorksSheet(); }, 'sb wide primary'));
   g.append(btn(`STLで書き出す<small>表示中のレイヤー ${vis} 個をまとめてZIPに入れます</small>`, () => ex('stl'), 'sb wide'));
   g.append(btn('OBJで書き出す<small>3Dソフト向け。塗った色も入ります。ZIPに入れます</small>', () => ex('obj'), 'sb wide'));
   g.append(btn('3Dプリント前のチェック<small>穴・裏返り・薄すぎる所を調べます</small>', () => { closeSheet(); runCheck(null); }, 'sb wide'));
@@ -3983,6 +4455,7 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   s.append(g);
   const zc = document.createElement('label'); zc.className = 'check'; zc.innerHTML = `<input type="checkbox" ${state.zup ? 'checked' : ''}> Z軸を上にする（3Dプリンター向け）`;
   zc.querySelector('input').onchange = (e) => { state.zup = e.target.checked; try { localStorage.setItem('nendo-zup', state.zup ? '1' : '0'); } catch {} }; s.append(zc);
+  if (IS_PC) { s.append(h3('マウス（PC）')); const gn = div('grid'); gn.append(btn(`マウスの操作<small>今は「${navName()}」。回転・移動・拡大縮小のボタンや速さ、ZBrush風・Nomad Sculpt風</small>`, () => openNavSheet(), 'sb wide')); s.append(gn); }
   s.append(h3('Apple Pencil・ペン'));
   for (const [k, n] of [['penStr', '筆圧で強さを変える'], ['penSize', '筆圧で大きさを変える']]) {
     const c = document.createElement('label'); c.className = 'check'; c.innerHTML = `<input type="checkbox" ${state[k] ? 'checked' : ''}> ${n}`;
@@ -4013,7 +4486,7 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   const g2 = div('grid');
   g2.append(btn('保存（作品ファイル）', () => { closeSheet(); saveWork(); }));
   g2.append(btn('開く（新しい作品として）', () => { closeSheet(); fileMode = 'json'; $('fileIn').removeAttribute('accept'); $('fileIn').click(); })); // 「.nendo」はスマホが種類を知らないので、絞り込まずに全部選べるようにする
-  g2.append(btn('STLを読み込む', () => { closeSheet(); fileMode = 'stl'; $('fileIn').accept = '.stl'; $('fileIn').click(); }));
+  g2.append(btn('STLを読み込む', () => { closeSheet(); fileMode = 'stl'; $('fileIn').accept = '.stl,.zip'; $('fileIn').click(); }));
   g2.append(btn('今の作品を最初からやり直す', () => { closeSheet(); newScene(true); }, 'sb danger'));
   s.append(g2);
   s.append(h3('新しく入った機能'));
@@ -4158,7 +4631,7 @@ async function exportAllWorks() {
 const fmtDate = (t) => { if (!t) return ''; const d = new Date(t), z = (n) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 function openWorksSheet() {
   captureThumb();
-  openSheet('作品一覧', (s) => {
+  openSheet('作品一覧・新しく作る', (s) => {
     const cw = curWork();
     if (cw) {
       const f = div('field'); const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'workName'; inp.value = cw.name; inp.setAttribute('aria-label', '今の作品の名前');
@@ -4477,7 +4950,23 @@ function setTf(on) {
 function setTfMode(m) {
   gizmo.setMode(m); gizmo.setSpace(m === 'translate' ? state.tfSpace || 'world' : 'local'); paintTfHint?.(); updateAxisHelper?.();
   document.querySelectorAll('[data-tf]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tf === m));
+  $('tfSnap').hidden = $('tfRotQ').hidden = m !== 'rotate'; // 回転のときだけ：15°・±90°・向きを戻す
 }
+try { state.rotSnap = localStorage.getItem('nendo-rotsnap') === '1'; } catch {}
+$('tfSnap').setAttribute('aria-pressed', !!state.rotSnap);
+// 指で触れる端末だけ：「2本指」ボタン（オンなら、2本指はどこでも形を動かす）
+window.__hasTouch = (() => { try { return matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0; } catch { return false; } })();
+try { state.tf2 = localStorage.getItem('nendo-tf2') === '1'; } catch {}
+$('tf2f').hidden = !window.__hasTouch; $('tf2f').setAttribute('aria-pressed', !!state.tf2);
+$('tf2f').onclick = () => { state.tf2 = !state.tf2; $('tf2f').setAttribute('aria-pressed', state.tf2); try { localStorage.setItem('nendo-tf2', state.tf2 ? '1' : '0'); } catch {} toast(state.tf2 ? '2本指で、どこでも形を動かします（視点は1本指で形の外をなぞるか「押して回す」で）' : '2本指は、両方の指が形の上のときだけ形を動かします'); paintTfHint(); };
+$('tfSnap').onclick = () => { state.rotSnap = !state.rotSnap; $('tfSnap').setAttribute('aria-pressed', state.rotSnap); try { localStorage.setItem('nendo-rotsnap', state.rotSnap ? '1' : '0'); } catch {} toast(state.rotSnap ? '回転を15°ごとにそろえます' : '回転を自由にします'); };
+document.querySelectorAll('[data-rq]').forEach((b) => (b.onclick = () => {
+  const r = state.active; if (!r) return toast('レイヤーを選んでください', 'err');
+  const v = +b.dataset.rq;
+  if (!v) { listOp('向きを戻す', () => r.mesh.quaternion.identity()); paintTfHint('向きを元に戻しました'); }
+  else { const a = state.tfAxis && state.tfAxis !== 'all' ? state.tfAxis : 'y'; const q = new THREE.Quaternion().setFromAxisAngle(new V3(a === 'x' ? 1 : 0, a === 'y' ? 1 : 0, a === 'z' ? 1 : 0), THREE.MathUtils.degToRad(v)); listOp('回転', () => r.mesh.quaternion.premultiply(q)); paintTfHint(`${AX_NAME[a]}軸まわり ${v > 0 ? '+' : ''}${v}°` + (state.tfAxis === 'all' ? '（軸が「全体」のときはY軸）' : '')); }
+  updateAxisHelper(); paintTfValues(); needRender();
+}));
 document.querySelectorAll('[data-tf]').forEach((b) => (b.onclick = () => setTfMode(b.dataset.tf)));
 $('tfDone').onclick = () => setTf(false);
 $('tfNum').onclick = () => openTfSheet();
@@ -4763,10 +5252,10 @@ const AX_NAME = { x: 'X', y: 'Y', z: 'Z' };
 function tfHintText() {
   const a = state.tfAxis || 'all', m = gizmo.mode, n = AX_NAME[a];
   if (m === 'translate') return a === 'all' ? '物体をドラッグ：画面に沿って自由に移動' : `物体をドラッグ：${n}方向だけに移動`;
-  if (m === 'rotate') return a === 'all' ? '左右ドラッグ：Y軸まわり／上下ドラッグ：横向きの軸まわり' : `物体を左右にドラッグ：${n}軸まわりに回転`;
+  if (m === 'rotate') return a === 'all' ? '左右ドラッグ：Y軸まわり／上下ドラッグ：横向きの軸まわり。色の輪をつかむと、その軸だけで回せます' : `輪に沿って円を描くようになぞる：${n}軸まわりに回転（ほかの色の輪をつかむと軸が変わります）`;
   return a === 'all' ? '物体を上か右へドラッグで拡大、下か左で縮小（全体）' : `物体を上か右へドラッグ：${n}方向だけ伸ばす`;
 }
-function paintTfHint(text) { const el = $('tfLive'); if (!el) return; el.textContent = text || (tfHintText() + '。矢印をつかむと、その向きだけ' + (state.active?.sm.hasMask() ? '（マスクした所は動きません）' : '')); el.classList.toggle('live', !!text); }
+function paintTfHint(text) { const el = $('tfLive'); if (!el) return; el.textContent = text || (tfHintText() + (gizmo.mode === 'rotate' ? '' : '。矢印をつかむと、その向きだけ') + (window.__hasTouch ? (state.tf2 ? '。2本指（どこでも）' : '。2本指（形の上）') + '：つまむ＝大きさ・ひねる＝回転・ずらす＝移動' : '') + (state.active?.sm.hasMask() ? '（マスクした所は動きません）' : '')); el.classList.toggle('live', !!text); }
 function axisVec(a, r) { const v = new V3(a === 'x' ? 1 : 0, a === 'y' ? 1 : 0, a === 'z' ? 1 : 0); if ((gizmo.mode === 'translate' && state.tfSpace === 'local') || gizmo.mode === 'scale') v.applyQuaternion(r.mesh.quaternion); return v.normalize(); }
 // colored axis lines on the active layer (only in move mode)
 const axisHelper = (() => {
@@ -4781,7 +5270,35 @@ const axisHelper = (() => {
   }
   g.visible = false; scene.add(g); g.userData.mats = mats; return g;
 })();
+// 回転の輪（X赤・Y緑・Z青）。回転モードのときだけ、矢印の代わりに出す。回している間は、回った角度を扇形で見せる
+const rotRings = (() => {
+  const g = new THREE.Group();
+  for (const [a, c] of [['x', 0xe0685a], ['y', 0x7cc274], ['z', 0x6c9ce8]]) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.014, 6, 128), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true })); m.renderOrder = 12; m.userData.axis = a;
+    if (a === 'x') m.rotation.y = Math.PI / 2; else if (a === 'y') m.rotation.x = Math.PI / 2; g.add(m);
+  }
+  const arc = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xeaa23e, transparent: true, opacity: 0.3, depthTest: false, side: THREE.DoubleSide })); arc.renderOrder = 11; arc.visible = false; g.add(arc); g.userData.arc = arc;
+  g.visible = false; scene.add(g); return g;
+})();
+// 輪の近くを触ったか（画面上の距離で判定）。触った輪の軸を返す
+function pickRing(e) {
+  if (!rotRings.visible) return null; rotRings.updateMatrixWorld(true); let best = null, bd = 26;
+  for (const m of rotRings.children) {
+    if (!m.userData.axis) continue;
+    for (let k = 0; k < 96; k++) { const t = (k / 96) * Math.PI * 2, sp = screenOf(new V3(Math.cos(t), Math.sin(t), 0).applyMatrix4(m.matrixWorld)), d = Math.hypot(sp.x - e.clientX, sp.y - e.clientY); if (d < bd) { bd = d; best = m.userData.axis; } }
+  }
+  return best;
+}
+// 回った角度の扇形（輪と同じ大きさ。中心から e1 の向きを0として、u のまわりに th だけ）
+function drawRotArc(u, e1, th) {
+  const arc = rotRings.userData.arc; if (!e1 || Math.abs(th) < 1e-4) { arc.visible = false; return; }
+  const e2 = new V3().crossVectors(u, e1), n = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 48))), p = [0, 0, 0];
+  for (let k = 0; k <= n; k++) { const t = (th * k) / n; p.push(e1.x * Math.cos(t) + e2.x * Math.sin(t), e1.y * Math.cos(t) + e2.y * Math.sin(t), e1.z * Math.cos(t) + e2.z * Math.sin(t)); }
+  const idx = []; for (let k = 1; k <= n; k++) idx.push(0, k, k + 1);
+  arc.geometry.dispose(); arc.geometry = new THREE.BufferGeometry(); arc.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); arc.geometry.setIndex(idx); arc.visible = true;
+}
 function updateAxisHelper() {
+  rotRings.visible = false;
   const r = state.active; const show = !!(state.tf && r && r.mesh.visible); axisHelper.visible = show; if (!show) return;
   const b = worldBox(r); const L = Math.max(b.getSize(new V3()).length() * 0.55, 5);
   axisHelper.position.copy(r.mesh.position);
@@ -4797,6 +5314,10 @@ function updateAxisHelper() {
       const d = dir.clone().multiplyScalar(cone.userData.sg);
       cone.position.copy(d).multiplyScalar(L + cs * 0.6); cone.quaternion.setFromUnitVectors(new V3(0, 1, 0), d); cone.scale.setScalar(cs);
     }
+  }
+  if (gizmo.mode === 'rotate') { // 回転のときは、矢印の代わりに輪を出す
+    axisHelper.visible = false; rotRings.visible = true; rotRings.position.copy(r.mesh.position); rotRings.scale.setScalar(L * 0.85);
+    for (const m of rotRings.children) if (m.userData.axis) m.material.opacity = (state.tfAxis || 'all') === 'all' || state.tfAxis === m.userData.axis ? 1 : 0.25;
   }
 }
 function setTfAxis(a) { state.tfAxis = a; document.querySelectorAll('[data-ax]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ax === a)); paintTfHint(); updateAxisHelper(); }
@@ -4827,13 +5348,14 @@ function tfDragStart(e) {
     paintTfHint(`${AX_NAME[hd.axis]}の矢印をつかみました`);
     return;
   }
+  const ringAx = gizmo.mode === 'rotate' ? pickRing(e) : null; if (ringAx) setTfAxis(ringAx); // 輪をつかんだ：その軸で回す
   const hit = hitRec(r, e);
   // どこを触っても動かせるように：形の外なら物体の中心を基準にする（2本指は視点操作のまま）
-  const anchor = hit ? hit.point.clone().applyMatrix4(r.mesh.matrixWorld) : (pickAnyRec(e) ? null : r.mesh.position.clone());
+  const anchor = hit ? hit.point.clone().applyMatrix4(r.mesh.matrixWorld) : ringAx ? r.mesh.position.clone() : (pickAnyRec(e) ? null : r.mesh.position.clone());
   if (!anchor) return;
   const vert = maskedDeformStart(r); if (vert === false) return;
   tfDrag = { r, vert, x: e.clientX, y: e.clientY, started: false, onObj: !!hit, anchor, pos: r.mesh.position.clone(), quat: r.mesh.quaternion.clone(), scl: r.mesh.scale.clone(), before: listSnap(), mode: gizmo.mode, axis: state.tfAxis || 'all' };
-  if (!hit) tfDrag.orbitFallback = true;
+  if (!hit && !ringAx) tfDrag.orbitFallback = true;
 }
 function screenOf(p) { const q = p.clone().project(camera); const rc = canvas.getBoundingClientRect(); return new THREE.Vector2(rc.left + (q.x + 1) / 2 * rc.width, rc.top + (1 - q.y) / 2 * rc.height); }
 function tfDragMove(e) {
@@ -4855,7 +5377,25 @@ function tfDragMove(e) {
   } else if (d.mode === 'rotate') {
     let q;
     if (d.axis === 'all') { const right = new V3().setFromMatrixColumn(camera.matrixWorld, 0); q = new THREE.Quaternion().setFromAxisAngle(right, dy * 0.01).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), dx * 0.01)); label = `回転 ${Math.round((dx * 0.01 * 180) / Math.PI)}° ／ ${Math.round((dy * 0.01 * 180) / Math.PI)}°`; }
-    else { q = new THREE.Quaternion().setFromAxisAngle(axisVec(d.axis, r), dx * 0.01); label = `${AX_NAME[d.axis]}軸まわり ${Math.round((dx * 0.01 * 180) / Math.PI)}°`; }
+    else { // ダイヤルのように回す：中心のまわりに円を描いた角度だけ回る（輪が真横を向いているときは、輪に沿って引いた長さで回る）
+      const u = axisVec(d.axis, r);
+      if (d.dial === undefined) {
+        const c = screenOf(piv.clone()), toCam = camera.position.clone().sub(piv).normalize(), Rw = rotRings.scale.x || 10;
+        const w = toCam.clone().addScaledVector(u, -toCam.dot(u)); if (w.lengthSq() < 1e-8) w.set(u.y, u.z, u.x).addScaledVector(u, -u.dot(new V3(u.y, u.z, u.x))); w.normalize();
+        d.c = c; d.cosv = u.dot(toCam); d.dial = Math.abs(d.cosv) > 0.3 && Math.hypot(d.x - c.x, d.y - c.y) > 24; d.acc = 0; d.prevA = Math.atan2(d.y - c.y, d.x - c.x);
+        d.tdir = screenOf(piv.clone().addScaledVector(new V3().crossVectors(u, w), Rw)).sub(c); d.rpx = Math.max(8, d.tdir.length());
+        // 扇形の0°の向き：最初に触った所を、輪の面に写した向き
+        const ray = new THREE.Raycaster(); const rc = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((d.x - rc.left) / rc.width) * 2 - 1, -((d.y - rc.top) / rc.height) * 2 + 1), camera);
+        const hp = Math.abs(d.cosv) > 0.15 ? ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(u, piv), new V3()) : null;
+        d.e1 = (hp ? hp.sub(piv).addScaledVector(u, -hp.clone().sub(piv).dot(u)) : w.clone()); if (d.e1.lengthSq() < 1e-8) d.e1.copy(w); d.e1.normalize();
+      }
+      let th;
+      if (d.dial) { const a = Math.atan2(e.clientY - d.c.y, e.clientX - d.c.x); let da = a - d.prevA; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; d.acc += da; d.prevA = a; th = -d.acc * Math.sign(d.cosv || 1); }
+      else th = (dx * d.tdir.x + dy * d.tdir.y) / (d.rpx * d.rpx);
+      if (state.rotSnap || e.shiftKey) th = Math.round(th / (Math.PI / 12)) * (Math.PI / 12); // 15°ごとにそろえる
+      q = new THREE.Quaternion().setFromAxisAngle(u, th); drawRotArc(u, d.e1, th);
+      const deg = Math.round((th * 180) / Math.PI); label = `${AX_NAME[d.axis]}軸まわり ${deg > 0 ? '+' : ''}${deg}°`;
+    }
     T.makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
     d.q = q;
   } else {
@@ -4875,6 +5415,7 @@ function tfDragMove(e) {
   updateAxisHelper(); paintTfValues();
 }
 function tfDragEnd(cancel) {
+  rotRings.userData.arc.visible = false;
   const d = tfDrag; tfDrag = null; if (!d) return;
   controls.enabled = true; paintTfHint(); updateAxisHelper();
   if (d.vert) { if (d.started) maskedDeformEnd(d.r, d.vert, cancel, { translate: '移動', rotate: '回転', scale: '拡大・縮小' }[d.mode] + '（マスク以外）'); else d.r.sm.endEdit(d.vert.edit); return; }
@@ -4882,6 +5423,48 @@ function tfDragEnd(cancel) {
   if (cancel) { d.r.mesh.position.copy(d.pos); d.r.mesh.quaternion.copy(d.quat); d.r.mesh.scale.copy(d.scl); return; }
   const after = listSnap(), a = state.active, b = d.before;
   pushUndo({ translate: '移動', rotate: '回転', scale: '拡大・縮小' }[d.mode], { undo: () => listRestore(b, a), redo: () => listRestore(after, a) });
+}
+// ---- 移動モードの2本指：つまむ・開く＝拡大縮小、ひねる＝回転、2本指でずらす＝移動（形そのものを動かす） ----
+// 両方の指が形の上にあるとき（「2本指」ボタンがオンなら、どこでも）。それ以外は今まで通り視点の操作
+let tf2 = null;
+function tf2Start() {
+  const r = state.active; if (!r || !r.mesh.visible || pointers.size !== 2) return false;
+  const ids = [...pointers.keys()], P = ids.map((id) => pointers.get(id));
+  if (!state.tf2 && !P.every((p) => hitRec(r, { clientX: p.x, clientY: p.y }))) return false;
+  const m0 = [(P[0].x + P[1].x) / 2, (P[0].y + P[1].y) / 2];
+  tf2 = { r, ids, m0, d0: Math.max(8, Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y)), a0: Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x), pos: r.mesh.position.clone(), quat: r.mesh.quaternion.clone(), scl: r.mesh.scale.clone(), before: listSnap(), sOn: false, rOn: false, mOn: false };
+  controls.enabled = false; paintTfHint('2本指：形を動かしています（つまむ＝大きさ／ひねる＝回転／ずらす＝移動）');
+  return true;
+}
+// 2本の指の動きは別々に届くので、1コマに1回まとめて計算する（片方だけ動いた途中の形を拾わない）
+function tf2Move() { if (!tf2 || tf2.raf) return; tf2.raf = requestAnimationFrame(() => { if (tf2) { tf2.raf = 0; tf2Apply(); } }); }
+function tf2Apply() {
+  const t = tf2, P = t.ids.map((id) => pointers.get(id)); if (P.some((p) => !p)) return;
+  const mid = [(P[0].x + P[1].x) / 2, (P[0].y + P[1].y) / 2], k = Math.max(8, Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y)) / t.d0;
+  let da = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x) - t.a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+  const mdx = mid[0] - t.m0[0], mdy = mid[1] - t.m0[1];
+  // 少しの揺れでは動かさない（つまむときに少しひねる、などを拾わない）。超えたら、そこから効く
+  if (!t.sOn && Math.abs(Math.log(k)) > 0.06) { t.sOn = true; t.kOff = k; }
+  if (!t.rOn && Math.abs(da) > 0.14) { t.rOn = true; t.aOff = da; }
+  if (!t.mOn && Math.hypot(mdx, mdy) > 14) { t.mOn = true; t.mOff = [mdx, mdy]; }
+  const r = t.r, ax = state.tfAxis || 'all', AX = ax === 'all' ? null : new V3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0);
+  const kk = t.sOn ? k / t.kOff : 1;
+  r.mesh.scale.copy(t.scl); if (!AX) r.mesh.scale.multiplyScalar(kk); else { const i = { x: 0, y: 1, z: 2 }[ax]; r.mesh.scale.setComponent(i, t.scl.getComponent(i) * kk); }
+  const toCam = camera.position.clone().sub(t.pos).normalize(); let th = t.rOn ? da - t.aOff : 0, u;
+  if (!AX) { u = toCam; th = -th; } else { u = AX; th = -th * Math.sign(AX.dot(toCam) || 1); } // 画面で見たとおりの向きに回る
+  if (state.rotSnap) th = Math.round(th / (Math.PI / 12)) * (Math.PI / 12);
+  r.mesh.quaternion.copy(t.quat).premultiply(new THREE.Quaternion().setFromAxisAngle(u, th));
+  r.mesh.position.copy(t.pos);
+  if (t.mOn) { const a = planePoint({ clientX: t.m0[0] + t.mOff[0], clientY: t.m0[1] + t.mOff[1] }, t.pos), b = planePoint({ clientX: mid[0], clientY: mid[1] }, t.pos); if (a && b) { const dv = b.sub(a); if (AX) dv.copy(AX).multiplyScalar(dv.dot(AX)); r.mesh.position.add(dv); } }
+  if ((t.sOn || t.rOn || t.mOn) && gesture) gesture.moved = true; // 2本指タップ（元に戻す）にしない
+  const deg = Math.round((th * 180) / Math.PI); paintTfHint(`2本指：大きさ ×${(kk).toFixed(2)}　回転 ${deg > 0 ? '+' : ''}${deg}°` + (AX ? `（${AX_NAME[ax]}軸）` : ''));
+  updateAxisHelper(); paintTfValues(); needRender();
+}
+function tf2End() {
+  const t = tf2; if (t?.raf) { cancelAnimationFrame(t.raf); tf2Apply(); } tf2 = null; controls.enabled = true; paintTfHint(); updateAxisHelper(); if (!t) return;
+  if (!(t.sOn || t.rOn || t.mOn)) return;
+  const after = listSnap(), a = state.active, b = t.before;
+  pushUndo('2本指で移動・回転・拡大', { undo: () => listRestore(b, a), redo: () => listRestore(after, a) });
 }
 
 setTfMode('translate');
