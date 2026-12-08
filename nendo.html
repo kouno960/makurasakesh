@@ -70,7 +70,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #params { display: flex; gap: 14px; background: var(--panel-solid); border-bottom: 1px solid var(--line); padding-block: 6px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); min-width: 0; }
 .hs { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .hs .lab { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.hs .val { font-family: var(--font-num); font-size: 12px; width: 28px; text-align: right; }
+.hs .val { font-family: var(--font-num); font-size: 12px; width: 34px; text-align: right; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; }
+.hs .val.over { color: var(--accent); font-weight: 600; } /* スライダーの右端より大きい数を入れたとき */
+.hs input.vin { width: 56px; height: 30px; border-radius: 8px; border: 1px solid var(--accent); background: var(--bg); color: var(--fg); font-family: var(--font-num); font-size: 16px; text-align: right; padding: 0 6px; -webkit-user-select: text; user-select: text; }
 .hs .track { position: relative; flex: 1; min-width: 0; height: 32px; border-radius: 16px; background: var(--raise); border: 1px solid var(--line); touch-action: none; cursor: ew-resize; overflow: hidden; }
 .hs .fill { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .hs .knob { position: absolute; top: 4px; bottom: 4px; width: 6px; border-radius: 3px; background: var(--fg); transform: translateX(-50%); }
@@ -1210,7 +1212,7 @@ function dab(c, R, P, dir) {
   const b = P.brush;
   if (b === 'smooth') {
     const out = new Float32Array(ids.length * 3);
-    const f = Math.min(1, S * 1.5); const passes = 1 + Math.floor(S * S * 7.99); // 強さを上げると1回で何度もならす（弱い所は今まで通り、いちばん強いと8回＝以前の2倍）
+    const f = Math.min(1, S * 1.5); const passes = Math.min(16, 1 + Math.floor(S * S * 7.99)); /* 強さを100より大きくしても、重くなりすぎないように */ // 強さを上げると1回で何度もならす（弱い所は今まで通り、いちばん強いと8回＝以前の2倍）
     let keep = null; if (smoothKeep) { keep = new Float32Array(ids.length * 3); for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3; keep[k * 3] = p[v]; keep[k * 3 + 1] = p[v + 1]; keep[k * 3 + 2] = p[v + 2]; } }
     for (let it = 0; it < passes; it++) {
       for (let k = 0; k < ids.length; k++) { sm.neighborAvg(ids[k], _a); out[k * 3] = _a[0]; out[k * 3 + 1] = _a[1]; out[k * 3 + 2] = _a[2]; }
@@ -1260,7 +1262,7 @@ function dab(c, R, P, dir) {
   } else if (b === 'nudge') {
     if (dir) { const f = Math.min(1, S * 1.2); for (let k = 0; k < ids.length; k++) { const v = ids[k] * 3, w = ws[k] * f; p[v] += dir.x * w; p[v + 1] += dir.y * w; p[v + 2] += dir.z * w; } }
   } else if (b === 'pinch' || b === 'crease') {
-    const f = S * 0.25 * (b === 'pinch' ? sg : 1);
+    const f = Math.min(0.9, S * 0.25) * (b === 'pinch' ? sg : 1); /* 強すぎると中心を通りこすので上限 */
     const dep = b === 'crease' ? -R * 0.06 * S * sg : 0;
     for (let k = 0; k < ids.length; k++) {
       const v = ids[k] * 3; let dx = c.x - p[v], dy = c.y - p[v + 1], dz = c.z - p[v + 2];
@@ -3312,8 +3314,9 @@ function paintBrushes() {
   const tk = smoothOn ? (state.prevBrush || 'grab') : k; // ツールボタンには「滑らか以外」で最後に選んだツールを表示
   const tb = $('toolBtn');
   if (tb) {
-    tb.querySelector('.ti').innerHTML = `<svg viewBox="0 0 24 24">${ICON[tk]}</svg>` + (tk === 'paint' ? `<i class="pdot" style="background:#${state.paintHex.toString(16).padStart(6, '0')}"></i>` : ''); tb.querySelector('.tn').textContent = brushLabel(tk);
-    tb.classList.toggle('inverted', !!(state.invB[tk] && INV_NAMES[tk]) && !smoothOn); tb.classList.toggle('dimmed', smoothOn);
+    const effInv = !!INV_NAMES[tk] && (!!state.invB[tk] !== !!state.altInv); // Alt を押している間は、反転した見た目に
+    tb.querySelector('.ti').innerHTML = `<svg viewBox="0 0 24 24">${ICON[tk]}</svg>` + (tk === 'paint' ? `<i class="pdot" style="background:#${state.paintHex.toString(16).padStart(6, '0')}"></i>` : ''); tb.querySelector('.tn').textContent = effInv ? INV_NAMES[tk] : BRUSHES.find((b2) => b2[0] === tk)[1];
+    tb.classList.toggle('inverted', effInv && !smoothOn); tb.classList.toggle('dimmed', smoothOn);
   }
   const sb = $('smoothBtn'); if (sb) sb.setAttribute('aria-pressed', smoothOn);
   const can = !!INV_NAMES[k];
@@ -3431,9 +3434,20 @@ function renderBrushes() {
 }
 
 // ---------- vertical sliders ----------
-function vslider(id, min, max, get, set, fmt = (v) => Math.round(v)) {
+function vslider(id, min, max, get, set, fmt = (v) => Math.round(v), typeMax = max) { // typeMax：数字を入れたときの上限（スライダーの右端より大きくできる）
   const root = $(id), track = root.querySelector('.track'), fill = root.querySelector('.fill'), knob = root.querySelector('.knob'), val = root.querySelector('.val');
-  const paint = () => { const t = (get() - min) / (max - min); fill.style.width = t * 100 + '%'; knob.style.left = `calc(${t * 100}% + ${(0.5 - t) * 12}px)`; val.textContent = fmt(get()); track.setAttribute('aria-valuenow', Math.round(get())); };
+  const paint = () => { const t = THREE.MathUtils.clamp((get() - min) / (max - min), 0, 1); fill.style.width = t * 100 + '%'; knob.style.left = `calc(${t * 100}% + ${(0.5 - t) * 12}px)`; val.textContent = fmt(get()); val.classList.toggle('over', get() > max); track.setAttribute('aria-valuenow', Math.round(get())); };
+  // 数字を押すと、その場で数を入れられる（スライダーの右端より大きい数も入る）
+  val.setAttribute('role', 'button'); val.tabIndex = 0; val.title = `押すと数字で入れられます（${min}〜${typeMax}）`;
+  const edit = () => {
+    if (root.querySelector('input.vin')) return;
+    const inp = document.createElement('input'); inp.type = 'number'; inp.className = 'vin'; inp.inputMode = 'numeric'; inp.min = min; inp.max = typeMax; inp.step = 1; inp.value = Math.round(get()); inp.setAttribute('aria-label', root.querySelector('.lab').textContent + '（数字）');
+    val.hidden = true; root.append(inp); inp.focus(); inp.select();
+    let done = false; const fin = (ok) => { if (done) return; done = true; const v = parseFloat(inp.value); if (ok && Number.isFinite(v)) { set(THREE.MathUtils.clamp(v, min, typeMax)); if (v > typeMax) toast(`${root.querySelector('.lab').textContent}は ${typeMax} までです`); } inp.remove(); val.hidden = false; paint(); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); e.stopPropagation(); });
+    inp.addEventListener('blur', () => fin(true));
+  };
+  val.addEventListener('click', edit); val.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } });
   const fromX = (x) => { const r = track.getBoundingClientRect(); const t = THREE.MathUtils.clamp((x - r.left) / r.width, 0, 1); set(min + t * (max - min)); paint(); };
   track.addEventListener('pointerdown', (e) => { try { track.setPointerCapture(e.pointerId); } catch {} fromX(e.clientX); e.preventDefault(); });
   track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture?.(e.pointerId)) fromX(e.clientX); });
@@ -3443,8 +3457,8 @@ function vslider(id, min, max, get, set, fmt = (v) => Math.round(v)) {
 }
 try { state.toolP = JSON.parse(localStorage.getItem('nendo-toolp') || '{}') || {}; } catch { state.toolP = {}; }
 { const t = state.toolP[state.brush]; if (t) { state.size = t.size; state.str = t.str; } }
-const paintSize = vslider('vsSize', 12, 264, () => state.size, (v) => { state.size = v; rememberTool(); }); // 最大は以前の1.2倍
-const paintStr = vslider('vsStr', 1, 100, () => state.str, (v) => { state.str = v; rememberTool(); });
+const paintSize = vslider('vsSize', 12, 264, () => state.size, (v) => { state.size = v; rememberTool(); }, undefined, 1000); // スライダーの最大は以前の1.2倍。数字を押せば 1000 まで
+const paintStr = vslider('vsStr', 1, 100, () => state.str, (v) => { state.str = v; rememberTool(); }, undefined, 500); // 数字を押せば 500 まで
 
 $('invBtn').onclick = () => toggleInvert(state.brush);
 function symCount() { return (2 ** state.sym.filter(Boolean).length) * (state.radial > 1 ? state.radial : 1); }
@@ -3593,7 +3607,7 @@ function brushParams(e) {
   const pr = pen ? Math.max(0.05, e.pressure || 0) : 1;
   const str = (state.str / 100) * (pen && state.penStr ? pr : 1);
   let brush = state.brush; let inv = !!state.invB[brush];
-  if (e.ctrlKey || e.altKey || e.metaKey) inv = !inv;
+  if (e.ctrlKey || e.altKey || e.metaKey || (IS_PC && state.altInv && !e.altKey)) inv = !inv; // ZBrushのように、Alt（Macは option）を押している間はツールの逆（キーの状態でも見る：押したまま動かし始めても確実に）
   if (state.holdSmooth || e.shiftKey) brush = 'smooth';
   // つかむ: 触れた瞬間の大きさで範囲が決まる（その瞬間の筆圧はほぼ0）ので、筆圧で大きさを変えない
   const sizePx = state.size * (pen && state.penSize && brush !== 'grab' && brush !== 'snake' && brush !== 'twist' && brush !== 'bend' ? 0.4 + 0.6 * pr : 1);
@@ -4118,7 +4132,7 @@ window.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); return; }
   if (/^[1-9]$/.test(e.key) && KEY_TOOLS[+e.key - 1]) selectBrush(KEY_TOOLS[+e.key - 1]);
   if (e.key === 'x' || e.key === 'X') toggleInvert(state.brush);
-  if (e.key === '[' || e.key === ']') { state.size = THREE.MathUtils.clamp(state.size * (e.key === ']' ? 1.15 : 0.87), 12, 264); paintSize(); rememberTool(); }
+  if (e.key === '[' || e.key === ']') { state.size = THREE.MathUtils.clamp(state.size * (e.key === ']' ? 1.15 : 0.87), 12, 1000); paintSize(); rememberTool(); }
   if (e.key === 'f' || e.key === 'F') fitView();
   if (e.key === 'Escape') closeSheet();
 });
@@ -4163,7 +4177,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const onActive = !window.__spiralOn && !!(state.active && state.active.mesh.visible && hitRec(state.active, e)); // 設定の窓を出している間は、形の上でも視点を動かせる
   const f = navFind(e, onActive); if (!f) return;
   e.preventDefault();
-  Object.assign(navDrag, { on: true, id: e.pointerId, act: f.act, mod: f.mod, x: e.clientX, y: e.clientY, moved: 0, free: null, pivot: null, at: null });
+  Object.assign(navDrag, { on: true, id: e.pointerId, act: f.act, mod: f.mod, x: e.clientX, y: e.clientY, moved: 0, free: null, pivot: null, at: null, zb: false });
   try { canvas.setPointerCapture(e.pointerId); } catch {}
   if (nav.clickPivot && f.act === 'rotate') { const r = pickAnyRec(e), h = r && hitRec(r, e); if (h) navDrag.pivot = h.point.clone().applyMatrix4(r.mesh.matrixWorld); }
   if (nav.toCursor) navDrag.at = planePoint(e, controls.target);
@@ -4174,10 +4188,10 @@ window.addEventListener('pointermove', (e) => {
   e.stopImmediatePropagation(); // 視点を動かしている間は、ブラシの丸などを出さない
   const dx = e.clientX - navDrag.x, dy = e.clientY - navDrag.y; navDrag.x = e.clientX; navDrag.y = e.clientY;
   navDrag.moved += Math.abs(dx) + Math.abs(dy); if (navDrag.moved > 4 && gesture) gesture.moved = true;
-  if (nav.altRelease && navDrag.act === 'pan' && navDrag.mod === 'alt' && !e.altKey) navDrag.act = 'zoom'; // ZBrush流：Altで移動中にAltを離すと拡大縮小
+  if (nav.altRelease && navDrag.act === 'pan' && navDrag.mod === 'alt' && !e.altKey) { navDrag.act = 'zoom'; navDrag.zb = true; } // ZBrush流：Altで移動中にAltを離すと拡大縮小（下へ動かすと拡大）
   if (navDrag.act === 'rotate') navRotate(dx, dy, nav.shiftSnap && e.shiftKey);
   else if (navDrag.act === 'pan') navPan(dx, dy);
-  else navZoomBy(Math.exp((nav.zoomInv ? -dy : dy) * 0.006 * (nav.zoomSpd / 100)), navDrag.at);
+  else navZoomBy(Math.exp((nav.zoomInv ? -dy : dy) * (navDrag.zb ? -1 : 1) * 0.006 * (nav.zoomSpd / 100)), navDrag.at);
   needRender();
 }, true);
 const navEnd = (e) => { if (!navDrag.on || (e && e.pointerId !== undefined && e.pointerId !== navDrag.id)) return; navDrag.on = false; try { canvas.releasePointerCapture(navDrag.id); } catch {} needRender(); };
@@ -4191,6 +4205,12 @@ function setShiftSmooth(on) { if (!IS_PC || !!state.shiftSmooth === on) return; 
 window.addEventListener('keydown', (e) => { if (e.key === 'Shift' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) setShiftSmooth(true); });
 window.addEventListener('keyup', (e) => { if (e.key === 'Shift') setShiftSmooth(false); });
 window.addEventListener('blur', () => setShiftSmooth(false));
+// PC：Alt（Macは option）を押している間は、ツールの逆の効果（盛る⇔へこます など）。下のボタンとブラシの丸も、押した時点で反転の見た目に
+function setAltInv(on) { if (!IS_PC || !!state.altInv === on) return; state.altInv = on; paintBrushes(); if (navHover && !sculpt.stroke && !navDrag.on) ringAt({ ...navHover, altKey: on }, 'hover'); }
+window.addEventListener('keydown', (e) => { if (e.key === 'Alt' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) setAltInv(true); });
+window.addEventListener('keyup', (e) => { if (e.key === 'Alt') setAltInv(false); });
+window.addEventListener('blur', () => setAltInv(false));
+window.addEventListener('pointermove', (e) => { if (state.altInv && !e.altKey && e.pointerType === 'mouse') setAltInv(false); }, { passive: true }); // 離した知らせが届かなかったとき（Alt＋Tab など）
 // ホイール：速さ・向き・マウスの位置へ寄るかを設定どおりに（OrbitControls のホイールは使わない）
 window.addEventListener('wheel', (e) => {
   if (!IS_PC || e.target !== canvas) return;
