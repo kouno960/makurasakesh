@@ -221,6 +221,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .trimrow > button.go { background: var(--cool); color: #06202a; border-color: var(--cool); font-weight: 600; }
 #tfLive { background: color-mix(in srgb, var(--panel-solid) 90%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 11px; line-height: 1.5; color: var(--muted); max-width: 100%; }
 #tfLive.live { color: var(--cool); border-color: var(--cool); font-family: var(--font-num); font-size: 13px; }
+#tfLive.tap { cursor: pointer; }
+#tfLive.fold { color: var(--fg); font-size: 12px; min-height: 34px; display: inline-flex; align-items: center; padding: 0 12px; }
+@media (max-width: 700px), (pointer: coarse) { #hint { display: none !important; } } /* スマホ：上の操作の説明は出さない（メニューの「操作」に同じ説明があります） */
 #tfBar { position: relative; display: flex; gap: 4px; background: var(--panel-solid); border: 1px solid var(--cool); border-radius: 14px; padding: 5px; max-width: 100%; }
 #tfBar button { width: 52px; height: 54px; border-radius: 10px; border: 1px solid transparent; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; cursor: pointer; }
 #tfBar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -5370,7 +5373,15 @@ function tfHintText() {
   if (m === 'rotate') return a === 'all' ? '左右ドラッグ：Y軸まわり／上下ドラッグ：横向きの軸まわり。色の輪をつかむと、その軸だけで回せます' : `輪に沿って円を描くようになぞる：${n}軸まわりに回転（ほかの色の輪をつかむと軸が変わります）`;
   return a === 'all' ? '物体を上か右へドラッグで拡大、下か左で縮小（全体）' : `物体を上か右へドラッグ：${n}方向だけ伸ばす`;
 }
-function paintTfHint(text) { const el = $('tfLive'); if (!el) return; el.textContent = text || (tfHintText() + '。形の上の 矢印＝移動・軸の四角＝大きさ・色の輪＝回転・真ん中の四角＝全体' + (window.__hasTouch ? (state.tf2 ? '。2本指（どこでも）' : '。2本指（形の上）') + '：つまむ＝大きさ・ひねる＝回転・ずらす＝移動' : '') + (state.active?.sm.hasMask() ? '（マスクした所は動きません）' : '')); el.classList.toggle('live', !!text); }
+function paintTfHint(text) { const el = $('tfLive'); if (!el) return; const full = text || (tfHintText() + '。形の上の 矢印＝移動・軸の四角＝大きさ・色の輪＝回転・真ん中の四角＝全体' + (window.__hasTouch ? (state.tf2 ? '。2本指（どこでも）' : '。2本指（形の上）') + '：つまむ＝大きさ・ひねる＝回転・ずらす＝移動' : '') + (state.active?.sm.hasMask() ? '（マスクした所は動きません）' : ''));
+  // スマホ（指で使う・狭い画面）では、使い方の説明は「？ 使い方」を押したときだけ出す（形が見やすいように）。動かしている間の数値はそのまま出す
+  const fold = !text && tfHelpFoldable() && !state.tfHelpOpen, canClose = !text && tfHelpFoldable() && state.tfHelpOpen;
+  el.classList.toggle('live', !!text); el.classList.toggle('fold', fold); el.classList.toggle('tap', fold || canClose);
+  el.textContent = fold ? '？ 使い方' : canClose ? full + '　▴ 閉じる' : full;
+  if (fold || canClose) { el.setAttribute('role', 'button'); el.setAttribute('aria-expanded', String(!fold)); } else { el.removeAttribute('role'); el.removeAttribute('aria-expanded'); }
+}
+function tfHelpFoldable() { try { return !!window.__hasTouch || matchMedia('(max-width: 700px), (pointer: coarse)').matches; } catch { return false; } }
+$('tfLive').addEventListener('click', () => { const el = $('tfLive'); if (el.classList.contains('live') || !tfHelpFoldable()) return; state.tfHelpOpen = !state.tfHelpOpen; paintTfHint(); });
 // 軸の向き：世界＝空間のXYZ、物体＝形の向き（回してあればその向き）、画面＝見ている向き（X右・Y上・Z手前）。移動・回転・大きさのどれも同じ基準
 const SPACE_NAME = { world: '世界軸', local: '物体軸', view: '画面軸' };
 try { const v = localStorage.getItem('nendo-tfspace'); if (v === 'world' || v === 'local' || v === 'view') state.tfSpace = v; } catch {}
