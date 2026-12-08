@@ -247,7 +247,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .tfgrid input { width: 100%; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 0 8px; font-family: var(--font-num); font-size: 16px; -webkit-user-select: text; user-select: text; }
 
 #top { grid-row: 1; } #params { grid-row: 2; } #hist { grid-row: 3; } #view { grid-row: 4; } #bar { grid-row: 5; }
-#app.clean #hist, #app.clean #bar, #app.clean #layers, #app.clean #quick, #app.clean #frontBtn, #app.clean #projBtn, #app.clean #pivotBtn, #app.clean #maskBtn, #app.clean #favs, #app.clean #maskPop, #app.clean #symRings, #app.clean #pivotPop, #app.clean #orbitPad, #app.clean #params, #app.clean #hint, #app.clean #tfWrap, #app.clean #tfPad, #app.clean #trimWrap, #app.clean #ltBar, #app.clean #lcBar, #app.clean #outBar { display: none !important; }
+#app.clean #camBtn, #app.clean #camPop, #app.clean #hist, #app.clean #bar, #app.clean #layers, #app.clean #quick, #app.clean #frontBtn, #app.clean #projBtn, #app.clean #pivotBtn, #app.clean #maskBtn, #app.clean #favs, #app.clean #maskPop, #app.clean #symRings, #app.clean #pivotPop, #app.clean #orbitPad, #app.clean #params, #app.clean #hint, #app.clean #tfWrap, #app.clean #tfPad, #app.clean #trimWrap, #app.clean #ltBar, #app.clean #lcBar, #app.clean #outBar { display: none !important; }
 #cleanBtn[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .symgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .symgrid .sb { min-height: 56px; font-size: 15px; }
@@ -468,6 +468,34 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
 #glLost { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(320px, calc(100% - 32px)); background: var(--panel-solid); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.6; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 #glLost button { height: 44px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
 #hint { left: 112px; }
+/* ---------- スマホ（狭い画面・指で使う端末）を見やすく ---------- */
+#camBtn { display: none; }
+#camPop { position: absolute; left: 58px; top: 10px; z-index: 9; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100% - 70px); }
+#camPop .cl { font-size: 10px; color: var(--muted); letter-spacing: .08em; }
+#camPop .cr { display: flex; flex-wrap: wrap; gap: 4px; }
+#camPop button { flex: 0 0 auto; min-width: 46px; height: 40px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--raise); font-size: 12px; cursor: pointer; }
+#camPop button[aria-pressed="true"] { border-color: var(--cool); color: var(--cool); background: color-mix(in srgb, var(--cool) 16%, var(--panel-solid)); }
+@media (max-width: 700px), (pointer: coarse) {
+  /* 4：正面・パース・中心を「視点」1つにまとめる */
+  #leftCol #camBtn { display: flex; position: relative; left: auto; top: auto; flex: 0 0 auto; width: 44px; height: 52px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #camBtn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; }
+  #camBtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  #leftCol #frontBtn, #leftCol #projBtn, #leftCol #pivotBtn { display: none; }
+  /* 1：移動モードでは、使わない「大きさ・強さ」とブラシの棚を隠す。軸の列は1行に収まるように細く */
+  #app.tfmode #params, #app.tfmode #bar { display: none !important; }
+  #tfAxes { gap: 2px; padding: 3px 3px 3px 6px; }
+  #tfAxes button { min-width: 34px; height: 36px; padding: 0 5px; }
+  #tfAxes #tfSpace { margin-left: 0; padding: 0 5px; }
+  /* 2：レイヤー窓の下の説明は出さない（細い表示は最初から） */
+  #layers footer { display: none; }
+  /* 3：履歴の点を小さく */
+  #hist { gap: 6px; }
+  #hist .hl { font-size: 9px; }
+  #histTrack .hd { width: 14px; height: 20px; }
+  #histTrack .hd i { width: 6px; height: 6px; }
+  #histTrack .hd.now i { width: 9px; height: 9px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  #histTrack .ln { width: 5px; }
+}
 @media (orientation: landscape) and (max-height: 500px) { #layers footer, #layers header span { display: none !important; } }
 #drawPrInfo { flex: 1 1 90px; min-width: 0; font-family: var(--font-num); font-size: 11px; } 
 /* らせん・ドリルの設定窓：縦長の画面は下に低め、横長の画面は左に縦長の列。スライダーを動かしている間は、そのスライダー以外を消す */
@@ -521,12 +549,14 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   <main id="view">
     <div id="hint">1本指：物体の上で彫る・外で回す／2本指：拡大・移動／2本指タップ：元に戻す／3本指タップ：やり直し／上の点を押すとその時点に戻る</div>
     <div id="leftCol">
+    <button id="camBtn" class="vb" aria-label="視点（見る向き・パース・回転の中心）" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2v2M12 20v2"/></svg><span>視点</span></button>
     <button id="frontBtn" class="vb haspop" aria-label="正面から見る"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M12 2v3M12 19v3"/></svg><span>正面</span></button>
     <button id="projBtn" class="vb" aria-label="パースと平行投影を切り替え" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 18 9 6h6l5 12z"/></svg><span>パース</span></button>
     <button id="pivotBtn" class="vb haspop" aria-label="回転の中心を指定" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>中心</span></button>
     <button id="maskBtn" class="vb haspop" aria-label="マスク（長押しでメニュー）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20c2-6 5-9 9-11"/><path d="M13 9l3-5 4 4-5 3z"/></svg><span>マスク</span></button>
     <div id="favs" aria-label="よく使うツール"></div>
     </div>
+    <div id="camPop" hidden role="menu" aria-label="視点"></div>
     <div id="viewPop" hidden role="menu" aria-label="見る向き">
       <button data-v="front">正面</button><button data-v="right">横</button><button data-v="back">後ろ</button><button data-v="top">上</button><button data-v="left">左</button><button data-v="bottom">下</button>
     </div>
@@ -5147,7 +5177,25 @@ function setLayersCompact(on) {
   resize();
 }
 $('layFold').onclick = () => setLayersCompact(!$('layers').classList.contains('compact'));
-try { if (localStorage.getItem('nendo-laycompact')) setLayersCompact(true); } catch {}
+try { const v = localStorage.getItem('nendo-laycompact'); if (v === '1' || (v === null && matchMedia('(max-width: 700px), (pointer: coarse)').matches)) setLayersCompact(true); } catch {} // スマホは、はじめは細い表示（一度切り替えたら、その後はそれを覚える）
+// ---------- スマホ：「視点」ボタン（見る向き・パース／平行・回転の中心を1つにまとめたメニュー） ----------
+(() => {
+  const b = $('camBtn'), pop = $('camPop'); if (!b || !pop) return;
+  const close = () => { pop.hidden = true; b.setAttribute('aria-expanded', 'false'); };
+  const row = (label, items) => { const l = document.createElement('div'); l.className = 'cl'; l.textContent = label; const r = document.createElement('div'); r.className = 'cr'; for (const it of items) r.append(it); pop.append(l, r); };
+  const mk = (txt, fn, pressed) => { const x = document.createElement('button'); x.textContent = txt; if (pressed !== undefined) x.setAttribute('aria-pressed', String(!!pressed)); x.onclick = () => { close(); fn(); }; return x; };
+  function build() {
+    pop.innerHTML = '';
+    row('見る向き', [['front', '正面'], ['right', '横'], ['back', '後ろ'], ['top', '上'], ['left', '左'], ['bottom', '下']].map(([v, n]) => mk(n, () => viewFrom(v))));
+    const o = !!camera.isOrthographicCamera;
+    row('見え方', [mk('パース（遠近あり）', () => { if (o) $('projBtn').onclick(); }, !o), mk('平行（遠近なし）', () => { if (!o) $('projBtn').onclick(); }, o)]);
+    row('回転の中心', [mk('形をタップして決める', () => { if (!pivotPick.on) togglePivotPick(); }, pivotPick.on), mk('原点', () => pivotAction('origin')), mk('全体の真ん中', () => pivotAction('all')), mk('選んでいる形の真ん中', () => pivotAction('active'))]);
+  }
+  b.onclick = (e) => { e.preventDefault(); if (!pop.hidden) { close(); return; } build(); pop.hidden = false; b.setAttribute('aria-expanded', 'true'); placePop(pop, b); };
+  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== b && !b.contains(e.target)) close(); });
+  // 回転の中心をタップで決めている間は、「視点」ボタンも光らせる
+  new MutationObserver(() => b.setAttribute('aria-pressed', $('pivotBtn').getAttribute('aria-pressed') === 'true' ? 'true' : 'false')).observe($('pivotBtn'), { attributes: true, attributeFilter: ['aria-pressed'] });
+})();
 
 // 移動モード中にツール棚やスライダーを触ったら、自動で彫るモードに戻す
 // 移動モード・文字入れ・トリム・中心指定の途中でツール棚やスライダーを触ったら、自動で彫るモードに戻す
@@ -5373,7 +5421,7 @@ function tfHintText() {
   if (m === 'rotate') return a === 'all' ? '左右ドラッグ：Y軸まわり／上下ドラッグ：横向きの軸まわり。色の輪をつかむと、その軸だけで回せます' : `輪に沿って円を描くようになぞる：${n}軸まわりに回転（ほかの色の輪をつかむと軸が変わります）`;
   return a === 'all' ? '物体を上か右へドラッグで拡大、下か左で縮小（全体）' : `物体を上か右へドラッグ：${n}方向だけ伸ばす`;
 }
-function paintTfHint(text) { const el = $('tfLive'); if (!el) return; const full = text || (tfHintText() + '。形の上の 矢印＝移動・軸の四角＝大きさ・色の輪＝回転・真ん中の四角＝全体' + (window.__hasTouch ? (state.tf2 ? '。2本指（どこでも）' : '。2本指（形の上）') + '：つまむ＝大きさ・ひねる＝回転・ずらす＝移動' : '') + (state.active?.sm.hasMask() ? '（マスクした所は動きません）' : ''));
+function paintTfHint(text) { const el = $('tfLive'); if (!el) return; const full = text || (tfHintText() + '。形の上の 矢印＝移動・軸の四角＝大きさ・色の輪＝回転・真ん中の四角＝全体の大きさ' + (window.__hasTouch ? (state.tf2 ? '。2本指（どこでも）' : '。2本指（形の上）') + '：つまむ＝大きさ・ひねる＝回転・ずらす＝移動' : '') + (state.active?.sm.hasMask() ? '（マスクした所は動きません）' : ''));
   // スマホ（指で使う・狭い画面）では、使い方の説明は「？ 使い方」を押したときだけ出す（形が見やすいように）。動かしている間の数値はそのまま出す
   const fold = !text && tfHelpFoldable() && !state.tfHelpOpen, canClose = !text && tfHelpFoldable() && state.tfHelpOpen;
   el.classList.toggle('live', !!text); el.classList.toggle('fold', fold); el.classList.toggle('tap', fold || canClose);
@@ -5586,11 +5634,11 @@ function pickAxisHandle(e) {
 }
 function tfDragStart(e) {
   const r = state.active; if (!r || !r.mesh.visible) return;
-  if (pickTfSquare(e)) { // 真ん中の四角：全体（移動＝自由に、大きさ＝全体を同じ割合で、回転＝自由に）
+  if (pickTfSquare(e)) { // 真ん中の四角：いつも全体の拡大・縮小（下のボタンが移動・回転でも）。上か右へ動かすと大きく
     setTfAxis('all');
-    const vert = maskedDeformStart(r, 'all'); if (vert === false) return;
-    tfDrag = { r, vert, x: e.clientX, y: e.clientY, started: false, onObj: true, anchor: planePoint(e, r.mesh.position) || r.mesh.position.clone(), pos: r.mesh.position.clone(), quat: r.mesh.quaternion.clone(), scl: r.mesh.scale.clone(), before: listSnap(), mode: gizmo.mode, axis: 'all' };
-    paintTfHint({ translate: '真ん中の四角：自由に移動', rotate: '真ん中の四角：自由に回転', scale: '真ん中の四角：全体の大きさ（上か右へで拡大）' }[gizmo.mode]);
+    const vert = maskedDeformStart(r, 'all', 'scale'); if (vert === false) return;
+    tfDrag = { r, vert, x: e.clientX, y: e.clientY, started: false, onObj: true, anchor: planePoint(e, r.mesh.position) || r.mesh.position.clone(), pos: r.mesh.position.clone(), quat: r.mesh.quaternion.clone(), scl: r.mesh.scale.clone(), before: listSnap(), mode: 'scale', axis: 'all' };
+    paintTfHint('真ん中の四角：全体の大きさ（上か右へで拡大・下か左へで縮小）');
     return;
   }
   const hd = pickAxisHandle(e);
