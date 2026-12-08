@@ -1,0 +1,22 @@
+{
+  "name": "ねんどこねりライナー",
+  "short_name": "ねんどこねり",
+  "description": "スマホでも使える3Dスカルプト（ねんど細工）アプリ",
+  "id": "./nendo.html",
+  "start_url": "./nendo.html",
+  "scope": "./nendo.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#15171b",
+  "theme_color": "#15171b",
+  "lang": "ja",
+  "icons": [
+    { "src": "nendo-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "nendo-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "nendo-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "./nendo.html", "accept": { "application/x-nendo": [".nendo"] }, "icons": [{ "src": "nendo-icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "launch_handler": { "client_mode": "focus-existing" }
+}

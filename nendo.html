@@ -4551,6 +4551,7 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   s.append(h3('画質（低いほど軽い）'));
   const gq = div('grid'); const qb = [['low', '軽さ優先'], ['std', '標準'], ['high', 'きれい']].map(([k, n]) => { const b = btn(n, () => { setQuality(k); qb.forEach((x, i) => x.setAttribute('aria-pressed', ['low', 'std', 'high'][i] === k)); }); b.setAttribute('aria-pressed', quality === k); return b; });
   qb.forEach((b) => gq.append(b)); s.append(gq);
+  if (PWA_ON && !isStandalone()) { const gi = div('grid'); gi.append(btn('アプリとして入れる<small>ホーム画面やスタートメニューに置いて、ネットが無くても使えるようにします</small>', () => openInstallSheet(), 'sb wide')); s.append(gi); }
   s.append(h3('作品ファイル'));
   const g2 = div('grid');
   g2.append(btn('保存（作品ファイル）', () => { closeSheet(); saveWork(); }));
@@ -4752,6 +4753,43 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pagehide', saveNow);
 
 // ---------- start ----------
+// ---------- アプリとして入れる（PWA）：GitHub Pages 版だけ。claude.ai の中では何もしない ----------
+let appReady; const appReadyP = new Promise((res) => (appReady = res)); // 作品一覧を読み終わったら進む
+const PWA_ON = /\.github\.io$/i.test(location.hostname) || location.hostname === 'localhost';
+let installEv = null;
+if (PWA_ON) {
+  const head = document.head || document.documentElement; const tag = (k, a) => { const el = document.createElement(k); for (const n in a) el.setAttribute(n, a[n]); head.append(el); };
+  tag('link', { rel: 'manifest', href: 'nendo.webmanifest' }); tag('link', { rel: 'apple-touch-icon', href: 'nendo-apple-touch-icon.png' });
+  tag('meta', { name: 'theme-color', content: '#15171b' }); tag('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }); tag('meta', { name: 'mobile-web-app-capable', content: 'yes' });
+  tag('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }); tag('meta', { name: 'apple-mobile-web-app-title', content: 'ねんどこねり' });
+  // ネットが無くても開けるように、本体と部品（three.js・書体）を端末にしまう係
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('nendo-sw.js', { scope: './nendo.html' }).then(() => navigator.serviceWorker.ready).then((reg) => { const urls = performance.getEntriesByType('resource').map((x) => x.name); reg.active?.postMessage({ cacheUrls: urls }); }).catch((err) => console.warn('PWA', err)); }); // 開いた時に読んだ部品も、しまってもらう
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; }); // メニューの「アプリとして入れる」で使う
+  window.addEventListener('appinstalled', () => { installEv = null; toast('アプリとして入れました。次からはアイコンから開けます', 'ok'); });
+  // インストールしたアプリで .nendo をダブルクリックしたとき（PCの Chrome・Edge）：新しい作品として開く
+  if ('launchQueue' in window) window.launchQueue.setConsumer(async (p) => {
+    if (!p.files || !p.files.length) return; await appReadyP;
+    for (const h of p.files) {
+      try {
+        const f = await h.getFile(); let buf = new Uint8Array(await f.arrayBuffer()), name = f.name;
+        if (buf[0] === 0x50 && buf[1] === 0x4b) { const z = await unzipFirst(buf, /\.(nendo|json)$/i); buf = z.data; name = z.name.split('/').pop(); }
+        await newWork(await parseWorkBuf(buf), name.replace(/\.(nendo|json|zip)$/gi, ''));
+      } catch (err) { toast('開けませんでした：' + (err.message || err), 'err'); }
+    }
+  });
+}
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
+function openInstallSheet() {
+  openSheet('アプリとして入れる', (s) => {
+    if (isStandalone()) { s.append(note('今はアプリとして開いています。')); return; }
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (installEv) { const g = div('grid'); g.append(btn('アプリとして入れる<small>アイコンから、アドレスバーのない画面で開けます。ネットが無くても使えます</small>', async () => { closeSheet(); const e = installEv; installEv = null; e.prompt(); try { await e.userChoice; } catch {} }, 'sb wide primary')); s.append(g); }
+    s.append(note(ios ? 'iPhone・iPad：Safari の共有ボタン（□に↑）→「ホーム画面に追加」で入ります。ホーム画面から開いたアプリは、Safari とは別の作品一覧になります（移すときは作品ファイルで）。'
+      : installEv ? 'ボタンが使えないときは、Chrome・Edge のアドレスバー右の「インストール」か、メニューの「アプリをインストール」からも入れられます。'
+      : 'Chrome・Edge のアドレスバー右の「インストール」ボタン、またはメニュー（︙）の「アプリをインストール」「ホーム画面に追加」から入れられます。出てこないときは、このページを一度読み込み直してください。'));
+    s.append(note('入れたあとも、ブラウザでこのページを開いて今まで通り使えます。PCの Chrome・Edge では、アプリと同じ作品一覧になります。PCでは .nendo をダブルクリックして、このアプリで開けるようになります。'));
+  });
+}
 function newScene(withUndo) {
   const before = listSnap(), ab = state.active;
   for (const r of state.objects) scene.remove(r.mesh);
@@ -4782,6 +4820,7 @@ try { if (localStorage.getItem('nendo-hint')) $('hint').hidden = true; } catch {
   if (ok && got.src === 'layers') { for (const r of state.objects) savedVer.set(r.id, r.sm.ver); savedIds = new Set(state.objects.map((r) => r.id)); }
   else scheduleSave();
   renderLayers();
+  appReady();
 })();
 controls.addEventListener('change', () => needRender(150));
 let lastRender = 0;
