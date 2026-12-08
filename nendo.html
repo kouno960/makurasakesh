@@ -3252,9 +3252,12 @@ function duplicate(r, mirror) {
   const d = r.sm.dump();
   if (mirror) { for (let i = 0; i < d.pos.length; i += 3) d.pos[i] = -d.pos[i]; for (let t = 0; t < d.idx.length; t += 3) { const a = d.idx[t + 1]; d.idx[t + 1] = d.idx[t + 2]; d.idx[t + 2] = a; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-  const n = makeRec(g, r.name + (mirror ? ' 反転' : ' コピー'), r.color);
+  // 複製（反転なし）は元と重なるので、色を変えて見分けられるようにする（ほかのレイヤーでまだ使っていない色を優先）
+  let col = r.color;
+  if (!mirror) { const i0 = Math.max(0, COLORS.indexOf(r.color)), used = new Set(state.objects.map((o) => o.color)); const order = COLORS.map((_, k) => COLORS[(i0 + 1 + k) % COLORS.length]).filter((c) => c !== r.color); col = order.find((c) => !used.has(c)) ?? order[0] ?? r.color; }
+  const n = makeRec(g, r.name + (mirror ? ' 反転' : ' コピー'), col);
   n.mesh.position.copy(r.mesh.position); n.mesh.scale.copy(r.mesh.scale); n.mesh.quaternion.copy(r.mesh.quaternion); if (mirror) { const q = n.mesh.quaternion; q.set(q.x, -q.y, -q.z, q.w); }
-  if (mirror) n.mesh.position.x = -r.mesh.position.x; else n.mesh.position.x += 12;
+  if (mirror) n.mesh.position.x = -r.mesh.position.x; // 反転なしの複製は、元と同じ場所に置く
   listOp(mirror ? '反転して複製' : '複製', () => { addRec(n, state.objects.indexOf(r) + 1); setActive(n); });
 }
 
@@ -4172,10 +4175,12 @@ canvas.addEventListener('mousedown', (e) => { if (IS_PC && e.button === 1) e.pre
 // 彫る・投げ縄などの処理（onDown）が先に動き、それが使わなかったときだけ視点を動かす
 canvas.addEventListener('pointerdown', (e) => {
   if (!IS_PC || (e.pointerType !== 'mouse' && e.pointerType !== 'pen') || navDrag.on || pointers.size > 1) return;
-  const claimed = !!(sculpt.stroke || sculpt.move || gesture?.lasso || gesture?.trimline || gesture?.outline || tfDrag || placing.drag || gizmo.dragging || (state.tf && gizmo.axis) || !controls.enableRotate || !controls.enabled);
+  const tfBg = !!(tfDrag && tfDrag.orbitFallback); // 移動モードで形の外を押した：形は動かさず、ふだんと同じ視点の操作にする
+  const claimed = !!(sculpt.stroke || sculpt.move || gesture?.lasso || gesture?.trimline || gesture?.outline || (tfDrag && !tfBg) || placing.drag || gizmo.dragging || (state.tf && gizmo.axis) || !controls.enableRotate || !controls.enabled);
   if (claimed && e.button === 0) return;
   const onActive = !window.__spiralOn && !!(state.active && state.active.mesh.visible && hitRec(state.active, e)); // 設定の窓を出している間は、形の上でも視点を動かせる
   const f = navFind(e, onActive); if (!f) return;
+  if (tfBg) tfDrag = null;
   e.preventDefault();
   Object.assign(navDrag, { on: true, id: e.pointerId, act: f.act, mod: f.mod, x: e.clientX, y: e.clientY, moved: 0, free: null, pivot: null, at: null, zb: false });
   try { canvas.setPointerCapture(e.pointerId); } catch {}
