@@ -4209,7 +4209,7 @@ window.addEventListener('pointermove', (e) => {
   if (navDrag.act === 'rotate') navRotate(dx, dy, nav.shiftSnap && e.shiftKey);
   else if (navDrag.act === 'pan') navPan(dx, dy);
   else navZoomBy(Math.exp((nav.zoomInv ? -dy : dy) * (navDrag.zb ? -1 : 1) * 0.006 * (nav.zoomSpd / 100)), navDrag.at);
-  needRender();
+  lastCamMove = performance.now(); needRender(); // 視点を動かしている（画質を一時的に下げる目安）
 }, true);
 const navEnd = (e) => { if (!navDrag.on || (e && e.pointerId !== undefined && e.pointerId !== navDrag.id)) return; navDrag.on = false; try { canvas.releasePointerCapture(navDrag.id); } catch {} needRender(); };
 window.addEventListener('pointerup', navEnd, true); window.addEventListener('pointercancel', navEnd, true); window.addEventListener('blur', () => navEnd());
@@ -4234,7 +4234,7 @@ window.addEventListener('wheel', (e) => {
   e.preventDefault(); e.stopImmediatePropagation();
   let d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); if (nav.wheelInv) d = -d;
   navZoomBy(Math.exp(THREE.MathUtils.clamp(d, -240, 240) * 0.0015 * (nav.wheelSpd / 100)), nav.toCursor ? planePoint(e, controls.target) : null);
-  if (controls.autoRotate) setTurn(false); needRender();
+  if (controls.autoRotate) setTurn(false); lastCamMove = performance.now(); needRender();
 }, { capture: true, passive: false });
 const _nY = new V3(0, 1, 0), _nq1 = new THREE.Quaternion(), _nq2 = new THREE.Quaternion();
 // 回転：左右＝縦の軸のまわり、上下＝真上・真下の手前で止まる（今までと同じ回り方）。中心は「回転の中心」か、押した所
@@ -4621,6 +4621,8 @@ $('menuBtn').onclick = () => openSheet('メニュー', (s) => {
   s.append(h3('画質（低いほど軽い）'));
   const gq = div('grid'); const qb = [['low', '軽さ優先'], ['std', '標準'], ['high', 'きれい']].map(([k, n]) => { const b = btn(n, () => { setQuality(k); qb.forEach((x, i) => x.setAttribute('aria-pressed', ['low', 'std', 'high'][i] === k)); }); b.setAttribute('aria-pressed', quality === k); return b; });
   qb.forEach((b) => gq.append(b)); s.append(gq);
+  { const c = document.createElement('label'); c.className = 'check'; c.innerHTML = `<input type="checkbox" ${lowWhileMove ? 'checked' : ''}> 回している間は画質を下げて軽くする（面が12万をこえるとき）`;
+    c.querySelector('input').onchange = (e) => { lowWhileMove = e.target.checked; try { localStorage.setItem('nendo-lowmove', lowWhileMove ? '1' : '0'); } catch {} }; s.append(c); }
   if (PWA_ON && !isStandalone()) { const gi = div('grid'); gi.append(btn('アプリとして入れる<small>ホーム画面やスタートメニューに置いて、ネットが無くても使えるようにします</small>', () => openInstallSheet(), 'sb wide')); s.append(gi); }
   s.append(h3('作品ファイル'));
   const g2 = div('grid');
@@ -4892,10 +4894,20 @@ try { if (localStorage.getItem('nendo-hint')) $('hint').hidden = true; } catch {
   renderLayers();
   appReady();
 })();
-controls.addEventListener('change', () => needRender(150));
+// 視点を動かしている間だけ、描く細かさ（画素の数）を下げる。面が多いと、回すだけで重くなるため。止めると元の画質で描き直す
+let lowWhileMove = true; try { if (localStorage.getItem('nendo-lowmove') === '0') lowWhileMove = false; } catch {}
+let lastCamMove = -1e9, dprLow = false;
+controls.addEventListener('change', () => { lastCamMove = performance.now(); needRender(150); });
+function faceTotal() { let n = 0; for (const r of state.objects) if (r.mesh.visible) n += r.sm.nT; return n; }
+function adaptDpr(now) {
+  const want = lowWhileMove && now - lastCamMove < 220 && !sculpt.stroke && faceTotal() > 120000;
+  if (want === dprLow) return; dprLow = want;
+  renderer.setPixelRatio(want ? Math.max(0.6, dprFor(quality) * 0.55) : dprFor(quality)); resize();
+  if (!want) needRender(300);
+}
 let lastRender = 0;
 renderer.setAnimationLoop(() => {
-  const now = performance.now(); const moved = controls.update();
+  const now = performance.now(); const moved = controls.update(); adaptDpr(now);
   if (!moved && now < lastRender + 1000 && !(now < (window.__rUntil || 0))) return; // 何も変わっていない（1秒に1回だけ念のため描く）
   lastRender = now;
   syncCursor3d(); syncWire(); if (state.tf) updateAxisHelper(true); /* 拡大・縮小しても、矢印と四角が画面の上で同じくらいの大きさに見えるように毎回合わせる */ renderer.render(scene, camera); if ($('ring').hidden && $('symRings').firstChild && $('symRings').firstChild.style.display !== 'none') drawSymRings(null, null, false);
@@ -5447,7 +5459,7 @@ function exportWithCheck(kind) { if (kind === 'stl' || kind === 'stlsep') runChe
 // ---------- image shrink for reference ----------
 function shrinkImage(file, max = 2048) { return readImage(file, max).then((c) => c.toDataURL('image/jpeg', 0.85)); }
 // ---------- quality ----------
-function setQuality(q) { quality = q; try { localStorage.setItem('nendo-quality', q); } catch {} renderer.setPixelRatio(dprFor(q)); resize(); }
+function setQuality(q) { quality = q; dprLow = false; try { localStorage.setItem('nendo-quality', q); } catch {} renderer.setPixelRatio(dprFor(q)); resize(); }
 
 // ---------- transform mode: drag the object itself ----------
 let tfDrag = null;
